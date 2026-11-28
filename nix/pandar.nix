@@ -328,11 +328,17 @@
         inherit version;
         src = frontendWorkspaceSource;
         npmDepsFetcherVersion = 2;
-        npmDepsHash = "sha256-bjFZ7yeWjXmPHFP8RO66y2UObi0jxWPuMpOGQ+AgHa8=";
+        npmDepsHash = "sha256-AbOp40WPMfUxEz9jtnQeUjm0/BtozidK1tOFzDO/75s=";
         npmBuildScript = "build:web";
 
         nativeBuildInputs = [
           pkgs.makeWrapper
+          pkgs.pkg-config
+          pkgs.python3
+        ];
+
+        buildInputs = [
+          pkgs.sqlite
         ];
 
         env = {
