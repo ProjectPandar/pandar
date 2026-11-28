@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 打印机详情（Bambu Lab）</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1820px" data-dc-id="screen-detail-bambu">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar with-back" data-dc-id="topbar">
+    <a href="printers.html" class="m3-icon-btn" aria-label="返回" data-dc-id="btn-back"><i data-m-icon="arrow-back"></i></a>
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">P1S 车间-01</h1>
+      <span class="m3-top-bar-subtitle">Bambu Lab · P1S · <span class="mono">01P00A352600123</span></span>
+    </div>
+    <button type="button" class="m3-icon-btn" aria-label="刷新 AMS" title="刷新 AMS" data-dc-id="btn-refresh-ams"><i data-m-icon="refresh"></i></button>
+    <a href="agents-diagnostics.html" class="m3-icon-btn" aria-label="更多操作" data-dc-id="detail-actions"><i data-m-icon="more-vert"></i></a>
+  </header>
+
+  <main class="scaffold-scroll">
+    <!-- 状态与快捷元信息 Chips -->
+    <section style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap" data-dc-id="detail-header">
+      <span class="status-pill success" data-dc-id="detail-status"><i data-m-icon="check-circle"></i>打印中 · 62%</span>
+      <span class="m3-assist-chip"><i data-m-icon="agents"></i>车间 Agent</span>
+      <button type="button" class="m3-btn m3-btn-tonal xs" style="margin-left: auto" data-dc-id="btn-edit-printer"><i data-m-icon="edit"></i>编辑</button>
+    </section>
+
+    <!-- 20dp 圆角实时摄像头预览 -->
+    <section class="camera-box" data-dc-id="detail-camera">
+      <svg class="feed" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="camg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2027"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>
+          <radialGradient id="caml" cx="0.5" cy="0.55" r="0.55"><stop offset="0" stop-color="#4a5568" stop-opacity="0.9"/><stop offset="1" stop-color="#1a2029" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="320" height="180" fill="url(#camg)"/>
+        <rect width="320" height="180" fill="url(#caml)"/>
+        <rect x="70" y="20" width="180" height="130" rx="3" fill="none" stroke="#3a414b" stroke-width="2"/>
+        <rect x="74" y="58" width="172" height="6" rx="2" fill="#4b5360"/>
+        <rect x="150" y="54" width="20" height="16" rx="2" fill="#5d6673"/>
+        <rect x="90" y="126" width="140" height="8" rx="1" fill="#2f353d"/>
+        <path d="M140 126 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/>
+        <rect x="138" y="124" width="44" height="3" fill="#c48a35"/>
+        <circle cx="160" cy="70" r="2.5" fill="#ffb347"/>
+      </svg>
+      <div class="camera-top-bar">
+        <span class="camera-pill"><span class="live-dot"></span>LIVE · MJPEG</span>
+        <div style="display: inline-flex; gap: 6px">
+          <button type="button" class="camera-fab-mini" aria-label="画中画"><i data-m-icon="pip"></i></button>
+          <button type="button" class="camera-fab-mini" aria-label="全屏"><i data-m-icon="fullscreen"></i></button>
+        </div>
+      </div>
+      <div class="camera-bottom-overlay" data-dc-id="camera-progress">
+        <div style="display: flex; justify-content: space-between; gap: 8px">
+          <span class="mono" style="font-weight: 500">benchy.3mf</span>
+          <span>层 128/212 · 剩 1h 12m</span>
+        </div>
+        <div class="m3-progress" style="background: rgba(255,255,255,0.24)">
+          <div class="m3-progress-bar" style="width: 62%; background: #FFFFFF"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Android Quick-Control 磁贴（Material 3 设备控制风格） -->
+    <div class="m3-subheader"><h2 class="m3-subheader-title">快捷控制</h2></div>
+    <section class="grid-2" data-dc-id="print-actions">
+      <button type="button" class="m3-control-tile warning" data-dc-id="btn-pause">
+        <span class="m3-control-tile-head"><i data-m-icon="pause"></i><span class="m3-label-small">运行中</span></span>
+        <span class="m3-title-small">暂停打印</span>
+      </button>
+      <button type="button" class="m3-control-tile critical" data-dc-id="btn-stop">
+        <span class="m3-control-tile-head"><i data-m-icon="stop"></i><span class="m3-label-small">需确认</span></span>
+        <span class="m3-title-small">停止打印</span>
+      </button>
+      <button type="button" class="m3-control-tile active" data-toggle-switch aria-checked="true" data-label-target="light-btn-state" data-dc-id="btn-toggle-light">
+        <span class="m3-control-tile-head"><i data-m-icon="lightbulb"></i><span id="light-btn-state" class="m3-label-small">已开启</span></span>
+        <span class="m3-title-small">腔体照明</span>
+      </button>
+      <button type="button" class="m3-control-tile" data-open-modal="axis-sheet" data-dc-id="btn-open-axis">
+        <span class="m3-control-tile-head"><i data-m-icon="axis"></i><span class="m3-label-small muted">X/Y/Z</span></span>
+        <span class="m3-title-small">移动轴与归零</span>
+      </button>
+    </section>
+
+    <!-- 打印速度：M3 SegmentedButton -->
+    <div class="m3-subheader" data-dc-id="detail-speed">
+      <h2 class="m3-subheader-title">打印速度</h2>
+      <span class="m3-label-small muted">标准 100%</span>
+    </div>
+    <div class="m3-segmented" role="group" aria-label="打印速度">
+      <button type="button" aria-pressed="false">静音</button>
+      <button type="button" aria-pressed="true">标准</button>
+      <button type="button" aria-pressed="false">运动</button>
+      <button type="button" aria-pressed="false">狂暴</button>
+    </div>
+
+    <!-- 温度与冷却：Expressive 大字号磁贴 -->
+    <div class="m3-subheader"><h2 class="m3-subheader-title">温度控制（点击设定）</h2></div>
+    <section class="m3-card" data-dc-id="temperatures">
+      <div class="m3-card-pad">
+        <div class="grid-2" data-dc-id="detail-temps">
+          <button type="button" class="m3-telemetry-tile" data-dc-id="temp-hotend-input">
+            <span class="m3-label-medium muted" style="display: inline-flex; align-items: center; gap: 4px"><i data-m-icon="thermometer" style="width: 15px; height: 15px"></i>喷嘴</span>
+            <span class="m3-telemetry-big">220°</span>
+            <span class="m3-label-small muted">目标 220°C</span>
+          </button>
+          <button type="button" class="m3-telemetry-tile" data-dc-id="temp-bed-input">
+            <span class="m3-label-medium muted" style="display: inline-flex; align-items: center; gap: 4px"><i data-m-icon="thermometer" style="width: 15px; height: 15px"></i>热床</span>
+            <span class="m3-telemetry-big">60°</span>
+            <span class="m3-label-small muted">目标 60°C</span>
+          </button>
+          <button type="button" class="m3-telemetry-tile col-span-2" data-dc-id="temp-chamber-input">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span class="m3-leading-circle"><i data-m-icon="thermometer"></i></span>
+              <div>
+                <div class="m3-label-large">腔体温度</div>
+                <div class="m3-body-small muted">点击设定目标仓温</div>
+              </div>
+            </div>
+            <span class="m3-telemetry-big">38°C</span>
+          </button>
+        </div>
+
+        <hr class="m3-divider">
+
+        <div style="display: flex; align-items: center; justify-content: space-between" data-dc-id="detail-cooling">
+          <span class="m3-title-small">冷却风扇</span>
+          <span class="m3-assist-chip"><i data-m-icon="fan"></i>冷却中</span>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" class="m3-telemetry-tile" data-dc-id="fan-part">
+            <span class="m3-label-medium muted">部件冷却</span>
+            <span class="m3-title-large">80%</span>
+            <div class="m3-progress"><div class="m3-progress-bar tertiary" style="width: 80%"></div></div>
+          </button>
+          <button type="button" class="m3-telemetry-tile" data-dc-id="fan-aux">
+            <span class="m3-label-medium muted">辅助风扇</span>
+            <span class="m3-title-large">70%</span>
+            <div class="m3-progress"><div class="m3-progress-bar tertiary" style="width: 70%"></div></div>
+          </button>
+          <button type="button" class="m3-telemetry-tile" data-dc-id="fan-chamber">
+            <span class="m3-label-medium muted">腔体排风</span>
+            <span class="m3-title-large">60%</span>
+            <div class="m3-progress"><div class="m3-progress-bar tertiary" style="width: 60%"></div></div>
+          </button>
+          <div class="m3-telemetry-tile" style="cursor: default" data-dc-id="fan-heatbreak">
+            <span class="m3-label-medium muted">热端风扇（只读）</span>
+            <span class="m3-title-large">100%</span>
+            <div class="m3-progress"><div class="m3-progress-bar tertiary" style="width: 100%"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 耗材与 AMS -->
+    <div class="m3-subheader" data-dc-id="materials-header">
+      <h2 class="m3-subheader-title">耗材 · AMS-A</h2>
+      <span class="m3-label-small muted">湿度 32% · 28.0°C</span>
+    </div>
+    <section class="m3-card" data-dc-id="materials-section">
+      <div class="m3-card-pad">
+        <div class="ams-slots-grid" data-dc-id="ams-unit-0">
+          <div class="ams-slot active" data-dc-id="ams-tray-0">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #F2F2F0; color: #18181B">1</span>
+              <span class="m3-label-small text-success" style="font-weight: 600">使用中</span>
+            </div>
+            <div>
+              <div class="m3-title-small">PLA 白</div>
+              <div class="m3-label-small muted">余量 78% · k 0.020</div>
+            </div>
+            <div class="m3-progress"><div class="m3-progress-bar success" style="width: 78%"></div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">退料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+
+          <div class="ams-slot" data-dc-id="ams-tray-1">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #27272A; color: #FFFFFF">2</span>
+              <span class="m3-label-small muted mono">#27272A</span>
+            </div>
+            <div>
+              <div class="m3-title-small">PLA 黑</div>
+              <div class="m3-label-small muted">余量 45% · k 0.020</div>
+            </div>
+            <div class="m3-progress"><div class="m3-progress-bar" style="width: 45%"></div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">进料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+
+          <div class="ams-slot" data-dc-id="ams-tray-2">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #D7262C; color: #FFFFFF">3</span>
+              <span class="m3-label-small muted mono">#D7262C</span>
+            </div>
+            <div>
+              <div class="m3-title-small">PETG 红</div>
+              <div class="m3-label-small muted">余量 62% · k 0.036</div>
+            </div>
+            <div class="m3-progress"><div class="m3-progress-bar" style="width: 62%"></div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">进料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+
+          <div class="ams-slot" data-dc-id="ams-tray-3">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #8D6E63; color: #FFFFFF">4</span>
+              <span class="m3-label-small muted mono">#8D6E63</span>
+            </div>
+            <div>
+              <div class="m3-title-small">PLA 木纹</div>
+              <div class="m3-label-small muted">余量 54%</div>
+            </div>
+            <div class="m3-progress"><div class="m3-progress-bar" style="width: 54%"></div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">进料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="m3-card-tonal" style="padding: 12px 14px; flex-direction: row; align-items: center; gap: 12px" data-dc-id="external-spools">
+          <span class="spool-badge" style="background: #2563EB; color: #FFFFFF; width: 28px; height: 28px">E</span>
+          <div style="flex: 1; min-width: 0">
+            <div class="m3-label-large">外置料盘 · TPU 95A</div>
+            <div class="m3-body-small muted mono">#2563EB · k 0.032</div>
+          </div>
+          <span class="m3-label-small muted">仅展示</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 固件与最近任务 -->
+    <div class="m3-subheader">
+      <h2 class="m3-subheader-title">设备信息与最近任务</h2>
+      <a href="jobs.html" class="m3-btn m3-btn-text xs">全部任务</a>
+    </div>
+    <section class="m3-card m3-list" data-dc-id="detail-queue">
+      <div class="m3-list-item" style="cursor: default" data-dc-id="detail-compat">
+        <div class="m3-list-text">
+          <span class="m3-body-large">固件 <span class="mono">01.08.02.00</span></span>
+          <span class="m3-body-small muted">外部存储可用 · FTPS TLS 1.2 上限未启用</span>
+        </div>
+        <a href="agents-diagnostics.html" class="m3-btn m3-btn-tonal xs">诊断</a>
+      </div>
+      <div class="m3-list-item" style="cursor: default">
+        <div class="m3-list-text">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+            <span class="m3-body-large mono truncate">gear_box.3mf</span>
+            <span class="status-pill warning"><i data-m-icon="warning"></i>已停滞</span>
+          </div>
+          <span class="m3-body-small muted">15 分钟内未启动 · 可重试派发或重新打印</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="android-gesture-bar" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+
+  <!-- 可交互 M3 ModalBottomSheet：移动轴 -->
+  <div id="axis-sheet" class="m3-scrim" hidden>
+    <div class="m3-bottom-sheet" role="dialog" aria-labelledby="axis-sheet-title">
+      <div class="sheet-handle"></div>
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <h2 id="axis-sheet-title" class="m3-headline-small">移动轴（mm）</h2>
+        <button type="button" class="m3-icon-btn" data-close-modal aria-label="关闭"><i data-m-icon="close"></i></button>
+      </div>
+      <div class="axis-row"><span class="axis-label">X</span><button type="button" class="m3-btn m3-btn-tonal sm">-10</button><button type="button" class="m3-btn m3-btn-tonal sm">-1</button><button type="button" class="m3-btn m3-btn-tonal sm">+1</button><button type="button" class="m3-btn m3-btn-tonal sm">+10</button></div>
+      <div class="axis-row"><span class="axis-label">Y</span><button type="button" class="m3-btn m3-btn-tonal sm">-10</button><button type="button" class="m3-btn m3-btn-tonal sm">-1</button><button type="button" class="m3-btn m3-btn-tonal sm">+1</button><button type="button" class="m3-btn m3-btn-tonal sm">+10</button></div>
+      <div class="axis-row"><span class="axis-label">Z</span><button type="button" class="m3-btn m3-btn-tonal sm">-10</button><button type="button" class="m3-btn m3-btn-tonal sm">-1</button><button type="button" class="m3-btn m3-btn-tonal sm">+1</button><button type="button" class="m3-btn m3-btn-tonal sm">+10</button></div>
+      <button type="button" class="m3-btn m3-btn-outlined full" data-open-modal="homing-dialog"><i data-m-icon="home"></i>归零全部轴</button>
+    </div>
+  </div>
+
+  <div id="homing-dialog" class="m3-scrim center" hidden>
+    <div class="m3-dialog" role="alertdialog">
+      <i data-m-icon="home" class="m3-dialog-icon"></i>
+      <h3 class="m3-headline-small" style="text-align: center">自动归零</h3>
+      <p class="m3-body-medium muted">确定要触发全轴自动归零吗？执行前请确认构建板无障碍物。</p>
+      <div class="m3-dialog-actions">
+        <button type="button" class="m3-btn m3-btn-text" data-close-modal>取消</button>
+        <button type="button" class="m3-btn m3-btn-filled sm" data-close-modal>确认归零</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
 import okhttp3.OkHttpClient
 import zip.iptables.pandar.android.core.util.Logger
 import zip.iptables.pandar.android.data.auth.AuthRepository
@@ -20,11 +19,12 @@ import zip.iptables.pandar.android.data.remote.ApiModule
 import zip.iptables.pandar.android.data.remote.HubApiSession
 import zip.iptables.pandar.android.data.remote.HubSession
 import zip.iptables.pandar.android.data.remote.HubSessionContext
-import zip.iptables.pandar.android.data.remote.secureHubHttpUrl
 import zip.iptables.pandar.android.data.remote.PandarApi
+import zip.iptables.pandar.android.data.remote.secureHubHttpUrl
 import zip.iptables.pandar.android.data.remote.ws.PrinterEventsRepository
 import zip.iptables.pandar.android.data.repository.PandarRepository
 import zip.iptables.pandar.android.data.settings.SettingsRepository
+import zip.iptables.pandar.android.domain.model.HubProbeResult
 
 class AppContainer(context: Context) {
 
@@ -32,14 +32,13 @@ class AppContainer(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val settings: SettingsRepository = SettingsRepository(appContext, scope)
-
     val logger: Logger = AndroidLogger
 
     private val configuredApi = MutableStateFlow<PandarApi?>(null)
 
     val auth: AuthRepository = AuthRepository(settings, { configuredApi.value }, scope, logger)
 
-    private val okHttpClient: OkHttpClient by lazy {
+    val authenticatedOkHttpClient: OkHttpClient by lazy {
         ApiModule.okHttp(
             tokenProvider = settings,
             tokenRefresher = { auth.refresh() },
@@ -80,7 +79,6 @@ class AppContainer(context: Context) {
     )
 
     init {
-        // Rebuild the Retrofit API whenever the hub base URL changes.
         scope.launch {
             var lastBaseUrl: String? = null
             settings.settings.collect { snapshot ->
@@ -91,15 +89,12 @@ class AppContainer(context: Context) {
                 }
             }
         }
-        printerEvents.start(
-            scope,
-            pandar.readySessions,
-        )
+        printerEvents.start(scope, pandar.readySessions)
     }
 
     private fun rebuildApi(baseUrl: String?) {
         val httpUrl = secureHubHttpUrl(baseUrl)
-        configuredApi.value = httpUrl?.let { ApiModule.pandarApi(it, okHttpClient) }
+        configuredApi.value = httpUrl?.let { ApiModule.pandarApi(it, authenticatedOkHttpClient) }
     }
 
     private fun apiSession(context: HubSessionContext): HubApiSession {
@@ -107,15 +102,28 @@ class AppContainer(context: Context) {
         val client = ApiModule.okHttp(
             tokenProvider = identity,
             tokenRefresher = { auth.refresh() },
-            clearTokens = {
-                scope.launch { settings.clearSessionIfCurrent(identity) }
-            },
+            clearTokens = { scope.launch { settings.clearSessionIfCurrent(identity) } },
             logger = logger,
         )
         return HubApiSession(context, ApiModule.pandarApi(identity.baseUrl, client))
     }
 
-    /** Force the live WebSocket to reconnect (used by pull-to-refresh when the stream is down). */
+    suspend fun probeHub(rawUrl: String): HubProbeResult {
+        val httpUrl = secureHubHttpUrl(rawUrl)
+            ?: return HubProbeResult(reachable = false, error = "Invalid Hub URL (must use https:// or local http://)")
+        return try {
+            val api = ApiModule.pandarApi(httpUrl, ApiModule.webSocketHttp())
+            val status = api.authStatus()
+            HubProbeResult(
+                reachable = true,
+                externalAuthEnabled = status.externalAuth.enabled,
+                externalAuthReady = status.externalAuth.ready,
+            )
+        } catch (error: Throwable) {
+            HubProbeResult(reachable = false, error = error.message ?: "Connection failed")
+        }
+    }
+
     fun reconnectLiveUpdates() {
         printerEvents.reconnect()
     }

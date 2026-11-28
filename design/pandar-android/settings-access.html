@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 访问与安全</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1220px" data-dc-id="screen-settings-access">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar with-back" data-dc-id="topbar">
+    <a href="settings.html" class="m3-icon-btn" aria-label="返回设置"><i data-m-icon="arrow-back"></i></a>
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">访问与安全</h1>
+      <span class="m3-top-bar-subtitle">令牌凭据、Agent 配对与审计</span>
+    </div>
+  </header>
+
+  <div class="scaffold-body">
+    <main class="scaffold-scroll has-fab">
+      <!-- 租户 API 令牌 -->
+      <div class="m3-subheader">
+        <h2 class="m3-subheader-title">有效租户令牌（2）</h2>
+      </div>
+      <section style="display: flex; flex-direction: column; gap: 10px" data-dc-id="tokens-list">
+        <article class="m3-card" data-dc-id="token-1">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <span class="m3-title-medium mono">studio-plugin</span>
+              <span class="status-pill success"><i data-m-icon="shield"></i>有效</span>
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <span class="m3-assist-chip">Studio 插件</span>
+              <span class="m3-assist-chip">永不过期</span>
+            </div>
+            <div class="m3-body-small muted">上次使用 1 小时前 · <span class="mono">01JCL2...0PD</span></div>
+            <div style="display: flex; gap: 8px">
+              <button type="button" class="m3-btn m3-btn-tonal xs">轮换</button>
+              <button type="button" class="m3-btn m3-btn-error-tonal xs">吊销</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="m3-card" data-dc-id="token-2">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <span class="m3-title-medium mono">ci-automation</span>
+              <span class="status-pill success"><i data-m-icon="shield"></i>有效</span>
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <span class="m3-assist-chip">operator</span>
+              <span class="m3-assist-chip">34 天后过期</span>
+            </div>
+            <div class="m3-body-small muted">上次使用 3 天前 · <span class="mono">01JCK3...9K4</span></div>
+            <div style="display: flex; gap: 8px">
+              <button type="button" class="m3-btn m3-btn-tonal xs">轮换</button>
+              <button type="button" class="m3-btn m3-btn-error-tonal xs">吊销</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 快速配对新 Agent -->
+      <div class="m3-subheader"><h2 class="m3-subheader-title">快速接入新 Agent</h2></div>
+      <section class="m3-card" data-dc-id="pair-agent">
+        <div class="m3-card-pad" style="gap: 14px">
+          <p class="m3-body-small muted">生成一次性配对凭据，用于在本地主机启动新的 pandar-agent。</p>
+          <div class="m3-text-field">
+            <label for="pair-agent-name">Agent 名称</label>
+            <input id="pair-agent-name" type="text" placeholder="workshop-agent">
+          </div>
+          <button type="button" class="m3-btn m3-btn-filled full">生成配对凭据</button>
+        </div>
+      </section>
+
+      <!-- 近期审计事件 -->
+      <div class="m3-subheader">
+        <h2 class="m3-subheader-title">近期审计事件</h2>
+        <span class="m3-label-small muted">最近 4 条</span>
+      </div>
+      <section class="m3-card m3-list" data-dc-id="audit-panel">
+        <div class="m3-list-item" style="cursor: default">
+          <div class="m3-list-text">
+            <span class="m3-body-large mono">tenant_token.create</span>
+            <span class="m3-body-small muted">user · tenant_token · 2026-11-27 14:02</span>
+          </div>
+        </div>
+        <div class="m3-list-item" style="cursor: default">
+          <div class="m3-list-text">
+            <span class="m3-body-large mono">agent.pairing_bundle</span>
+            <span class="m3-body-small muted">user · agent · 2026-11-14 16:02</span>
+          </div>
+        </div>
+        <div class="m3-list-item" style="cursor: default">
+          <div class="m3-list-text">
+            <span class="m3-body-large mono">user.role_update</span>
+            <span class="m3-body-small muted">user · user · 2026-11-03 11:20</span>
+          </div>
+        </div>
+        <div class="m3-list-item" style="cursor: default">
+          <div class="m3-list-text">
+            <span class="m3-body-large mono">tenant_token.rotate</span>
+            <span class="m3-body-small muted">user · tenant_token · 2026-10-30 09:12</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <button type="button" class="m3-fab" data-dc-id="create-token">
+      <i data-m-icon="plus"></i>
+      <span>创建令牌</span>
+    </button>
+  </div>
+
+  <div class="android-gesture-bar" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

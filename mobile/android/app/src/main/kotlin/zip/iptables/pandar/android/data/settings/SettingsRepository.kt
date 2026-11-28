@@ -23,6 +23,10 @@ class SettingsRepository(
         KEY_HUB_BASE_URL to stringPreferencesKey(KEY_HUB_BASE_URL),
         KEY_TENANT_ID to stringPreferencesKey(KEY_TENANT_ID),
         KEY_ACCESS_TOKEN to stringPreferencesKey(KEY_ACCESS_TOKEN),
+        KEY_TENANT_NAME to stringPreferencesKey(KEY_TENANT_NAME),
+        KEY_USER_NAME to stringPreferencesKey(KEY_USER_NAME),
+        KEY_THEME_MODE to stringPreferencesKey(KEY_THEME_MODE),
+        KEY_LANGUAGE to stringPreferencesKey(KEY_LANGUAGE),
     )
     private val expiresAtKey = longPreferencesKey(KEY_TOKEN_EXPIRES_AT)
 
@@ -52,6 +56,16 @@ class SettingsRepository(
                 stringKeys.getValue(KEY_ACCESS_TOKEN),
                 if (hubChanged) null else updated.accessToken,
             )
+            prefs.putOrRemove(
+                stringKeys.getValue(KEY_TENANT_NAME),
+                if (hubChanged) null else updated.tenantName,
+            )
+            prefs.putOrRemove(
+                stringKeys.getValue(KEY_USER_NAME),
+                if (hubChanged) null else updated.userName,
+            )
+            prefs[stringKeys.getValue(KEY_THEME_MODE)] = updated.themeMode.wireValue
+            prefs[stringKeys.getValue(KEY_LANGUAGE)] = updated.language.wireValue
             if (!hubChanged && updated.tokenExpiresAtEpochMillis != null) {
                 prefs[expiresAtKey] = updated.tokenExpiresAtEpochMillis
             } else {
@@ -60,27 +74,39 @@ class SettingsRepository(
         }
     }
 
-    suspend fun setSession(tenantId: String, access: String, expiresAtMillis: Long?) {
+    suspend fun setSession(
+        tenantId: String,
+        access: String,
+        expiresAtMillis: Long?,
+        tenantName: String? = null,
+        userName: String? = null,
+    ) {
         update {
             it.copy(
                 tenantId = tenantId,
                 accessToken = access,
                 tokenExpiresAtEpochMillis = expiresAtMillis,
+                tenantName = tenantName ?: it.tenantName,
+                userName = userName ?: it.userName,
             )
         }
     }
 
     suspend fun clearTokens() {
-        update { it.copy(accessToken = null, tokenExpiresAtEpochMillis = null) }
+        update {
+            it.copy(
+                accessToken = null,
+                tokenExpiresAtEpochMillis = null,
+                tenantName = null,
+                userName = null,
+            )
+        }
     }
 
     suspend fun clearSessionIfCurrent(expected: HubSession) {
         update { current -> current.clearSessionIfMatches(expected) }
     }
 
-    // Best-effort cache of the latest snapshot for synchronous token access from the
-    // network interceptor. The OkHttp interceptor runs on non-suspend threads, so it
-    // cannot read the Flow directly.
     @Volatile
     private var lastSnapshot: SettingsSnapshot? = null
 
@@ -97,10 +123,5 @@ private fun androidx.datastore.preferences.core.MutablePreferences.putOrRemove(
     key: androidx.datastore.preferences.core.Preferences.Key<String>,
     value: String?,
 ) {
-    if (value == null) {
-        remove(key)
-    } else {
-        this[key] = value
-    }
+    if (value == null) remove(key) else this[key] = value
 }
-

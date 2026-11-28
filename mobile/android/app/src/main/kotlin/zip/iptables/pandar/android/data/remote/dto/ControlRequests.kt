@@ -12,6 +12,20 @@ internal fun PrinterControlIntent.toRequest(): PrinterControlRequest = when (thi
         action = "set_chamber_light",
         lightOn = on,
     )
+    is PrinterControlIntent.SetPrintSpeed -> PrinterControlRequest(
+        action = "set_print_speed",
+        speedMode = speedMode,
+    )
+    is PrinterControlIntent.SetFanSpeed -> PrinterControlRequest(
+        action = "set_fan_speed",
+        fanIndex = fanIndex,
+        speedPercent = speedPercent,
+        airduct = airduct,
+    )
+    is PrinterControlIntent.SelectExtruder -> PrinterControlRequest(
+        action = "select_extruder",
+        extruderId = extruderId,
+    )
     is PrinterControlIntent.Home -> PrinterControlRequest(
         action = "home",
         axes = axes.map(PrinterAxis::toRequest),

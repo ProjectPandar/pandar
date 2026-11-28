@@ -4,12 +4,15 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModelProvider
+import zip.iptables.pandar.android.data.settings.SettingsSnapshot
+import zip.iptables.pandar.android.domain.model.ThemeMode
 import zip.iptables.pandar.android.ui.navigation.PandarNavGraph
 import zip.iptables.pandar.android.ui.theme.PandarTheme
 import zip.iptables.pandar.android.ui.viewmodel.PandarViewModelFactory
@@ -27,7 +30,13 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            PandarTheme {
+            val settings by container.settings.settings.collectAsState(initial = SettingsSnapshot())
+            val darkTheme = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            PandarTheme(darkTheme = darkTheme) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     val browserIntent by mainVm.browserEvents.collectAsState(initial = null)
                     val openUrl by mainVm.openUrl.collectAsState(initial = null)

@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "title": "Pandar Android 客户端设计（Web 全功能对齐版）",
+  "kind": "prototype",
+  "description": "对照 pandar-web 控制台全部能力完善的 Android（Jetpack Compose + Material 3）客户端设计：4 Tab 导航（设备 / 任务 / Agent / 设置），涵盖机队健康与异常关注、搜索筛选、连接打印机、摄像头预览与打印速度/冷却风扇/温控/AMS/Moonraker 多喷头、打印任务派发（含 3MF 耗材映射与打印选项）、Agent 节点与局域网发现/诊断、成员邀请及租户令牌与审计。",
+  "artboards": [
+    {
+      "id": "setup",
+      "title": "初始配置 · 连接 Hub",
+      "file": "setup.html",
+      "width": 390,
+      "height": 844,
+      "group": "onboarding"
+    },
+    {
+      "id": "login",
+      "title": "登录 · Hub 浏览器登录",
+      "file": "login.html",
+      "width": 390,
+      "height": 844,
+      "group": "onboarding"
+    },
+    {
+      "id": "printers",
+      "title": "设备 · 机队总览（浅色）",
+      "file": "printers.html",
+      "width": 390,
+      "height": 1360,
+      "group": "printers"
+    },
+    {
+      "id": "printers-dark",
+      "title": "设备 · 机队总览（深色）",
+      "file": "printers-dark.html",
+      "width": 390,
+      "height": 1360,
+      "group": "printers"
+    },
+    {
+      "id": "printers-link",
+      "title": "连接打印机（BottomSheet）",
+      "file": "printers-link.html",
+      "width": 390,
+      "height": 844,
+      "group": "printers"
+    },
+    {
+      "id": "printers-empty",
+      "title": "设备 · 空状态",
+      "file": "printers-empty.html",
+      "width": 390,
+      "height": 844,
+      "group": "printers"
+    },
+    {
+      "id": "printer-detail-bambu",
+      "title": "打印机详情 · Bambu Lab",
+      "file": "printer-detail-bambu.html",
+      "width": 390,
+      "height": 1820,
+      "group": "printer-detail"
+    },
+    {
+      "id": "printer-detail-moonraker",
+      "title": "打印机详情 · Klipper / Moonraker",
+      "file": "printer-detail-moonraker.html",
+      "width": 390,
+      "height": 1600,
+      "group": "printer-detail"
+    },
+    {
+      "id": "printer-detail-homing",
+      "title": "移动轴 Sheet & 归零确认",
+      "file": "printer-detail-homing.html",
+      "width": 390,
+      "height": 844,
+      "group": "printer-detail"
+    },
+    {
+      "id": "jobs",
+      "title": "任务 · 打印历史与队列",
+      "file": "jobs.html",
+      "width": 390,
+      "height": 1220,
+      "group": "jobs"
+    },
+    {
+      "id": "jobs-dispatch",
+      "title": "派发打印任务（全屏表单）",
+      "file": "jobs-dispatch.html",
+      "width": 390,
+      "height": 1120,
+      "group": "jobs"
+    },
+    {
+      "id": "jobs-empty",
+      "title": "任务 · 空状态",
+      "file": "jobs-empty.html",
+      "width": 390,
+      "height": 844,
+      "group": "jobs"
+    },
+    {
+      "id": "agents",
+      "title": "Agent · 节点与发现",
+      "file": "agents.html",
+      "width": 390,
+      "height": 1340,
+      "group": "agents"
+    },
+    {
+      "id": "agents-diagnostics",
+      "title": "打印机诊断与兼容性",
+      "file": "agents-diagnostics.html",
+      "width": 390,
+      "height": 1080,
+      "group": "agents"
+    },
+    {
+      "id": "settings",
+      "title": "设置 · 工作区、外观与账号",
+      "file": "settings.html",
+      "width": 390,
+      "height": 1280,
+      "group": "settings"
+    },
+    {
+      "id": "settings-users",
+      "title": "成员与邀请管理",
+      "file": "settings-users.html",
+      "width": 390,
+      "height": 1100,
+      "group": "settings"
+    },
+    {
+      "id": "settings-access",
+      "title": "访问与安全（令牌与审计）",
+      "file": "settings-access.html",
+      "width": 390,
+      "height": 1220,
+      "group": "settings"
+    }
+  ],
+  "tweaks": [
+    {
+      "id": "primary",
+      "label": "M3 主色（Primary）",
+      "var": "--m3-primary",
+      "type": "color",
+      "default": "#1F2933"
+    },
+    {
+      "id": "primary-container",
+      "label": "M3 主题容器（Primary Container / FAB）",
+      "var": "--m3-primary-container",
+      "type": "color",
+      "default": "#DCE5EE"
+    },
+    {
+      "id": "card-radius",
+      "label": "M3 卡片圆角",
+      "var": "--m3-card-radius",
+      "type": "range",
+      "min": 8,
+      "max": 28,
+      "step": 2,
+      "unit": "px",
+      "default": 18
+    },
+    {
+      "id": "section-gap",
+      "label": "区块间距",
+      "var": "--m3-section-gap",
+      "type": "range",
+      "min": 8,
+      "max": 24,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "id": "show-chrome",
+      "label": "显示 Android 状态栏与手势条",
+      "var": "--android-chrome-display",
+      "type": "toggle",
+      "on": "flex",
+      "off": "none",
+      "default": true
+    }
+  ]
+}

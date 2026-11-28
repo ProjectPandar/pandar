@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "nextNumber": 3,
+  "comments": [
+    {
+      "id": "c-2a797eaf2918",
+      "number": 1,
+      "body": "你这里样式是不是有问题",
+      "anchor": {
+        "artboardId": "printers-dark",
+        "dcId": "attention",
+        "path": "body > div:nth-of-type(1) > div:nth-of-type(2) > main:nth-of-type(1) > section:nth-of-type(2)",
+        "tag": "section",
+        "text": "X1C 车间-02 已暂停 车间 Agent · 1 条 HMS 警告 任务停滞 · gear_box.3mf 车间 Agent · 15 分钟未启动 实验室 Agent 离线 A1 mini 实验室-01 失联 刷新",
+        "html": "<section class=\"m3-card m3-list inset\" data-dc-id=\"attention\">\n        <a href=\"printer-detail-bambu.html\" class=\"m3-list-item\">\n          <span class=\"m3-leading-circle warning\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z\"></path></svg></span>\n          <div class=\"m3-list-text\">\n            <span class=\"m3-body-large truncate\">X1C 车间-02 已暂停</span>\n            <span class=\"m3-body-small muted truncate\">车间 Agent · 1 条 HMS 警告</span>\n          </div>\n          <svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" class=\"muted\"><path d=\"M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z\"></path></svg>\n        </a>\n        <a href=\"jobs.html\" class=\"m3-list-item\">\n          <span class=\"m3-leading-circle warning\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z\"></path></svg></span>\n          <div class=\"m3-list-text\">\n            <span class=\"m3-body-large truncat",
+        "rect": {
+          "x": 16,
+          "y": 328,
+          "width": 358,
+          "height": 640
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1795894713742,
+      "sentAt": 1795894737479,
+      "resolvedAt": 1795894887488,
+      "resolution": "修复 icons.js 替换 SVG 时丢失行内 style 导致右侧 chevron-right 图标撑爆整张卡片的问题，补充 :where(svg[data-m-svg]) 默认 20px 尺寸并修正嵌套按钮结构与画板高度"
+    },
+    {
+      "id": "c-4f41bbffd35f",
+      "number": 2,
+      "body": "你这里高度是不是有问题",
+      "anchor": {
+        "artboardId": "printers-link",
+        "dcId": "link-family",
+        "path": "body > div:nth-of-type(1) > div:nth-of-type(2) > div:nth-of-type(1) > div:nth-of-type(3)",
+        "tag": "div",
+        "text": "Bambu Lab Klipper / Moonraker",
+        "html": "<div class=\"m3-segmented\" role=\"group\" aria-label=\"打印机家族\" data-dc-id=\"link-family\">\n        <button type=\"button\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" class=\"seg-check\"><path d=\"M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\"></path></svg>Bambu Lab</button>\n        <button type=\"button\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" class=\"seg-check\"><path d=\"M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\"></path></svg>Klipper / Moonraker</button>\n      </div>",
+        "rect": {
+          "x": 20,
+          "y": 190.15625,
+          "width": 350,
+          "height": 21.890625
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1795894719241,
+      "sentAt": 1795894737479,
+      "resolvedAt": 1795894887488,
+      "resolution": "为 .m3-segmented 与 .m3-bottom-sheet 子项补充 flex-shrink: 0 与 min-height: 40px，并修复下方发现卡片图标异常撑高导致的纵向挤压"
+    }
+  ]
+}

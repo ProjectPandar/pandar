@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 设置</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1280px" data-dc-id="screen-settings">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar" data-dc-id="topbar">
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">设置</h1>
+    </div>
+    <span class="status-pill success" data-dc-id="role-badge"><i data-m-icon="shield"></i>租户管理员</span>
+  </header>
+
+  <main class="scaffold-scroll">
+    <!-- 工作区（Pixel Settings 风格分组） -->
+    <div class="m3-subheader"><h2 class="m3-subheader-title">工作区</h2></div>
+    <section class="m3-card" data-dc-id="section-workspace">
+      <div class="m3-card-pad" style="gap: 14px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div class="m3-text-field" style="flex: 1">
+            <label for="ws-name">工作区名称</label>
+            <input id="ws-name" type="text" value="Acme 工坊">
+          </div>
+          <button type="button" class="m3-btn m3-btn-tonal" data-save-btn>保存</button>
+        </div>
+        <div class="m3-card-tonal" style="padding: 12px 14px; gap: 6px; font-size: 12.5px">
+          <div style="display: flex; justify-content: space-between"><span class="muted">Slug</span><span class="mono">acme</span></div>
+          <div style="display: flex; justify-content: space-between"><span class="muted">工作区 ID</span><span class="mono">01JA7Z...PD2R</span></div>
+          <div style="display: flex; justify-content: space-between"><span class="muted">认证提供商</span><span>clerk</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 团队与安全入口（Pixel Settings 二级列表） -->
+    <div class="m3-subheader"><h2 class="m3-subheader-title">团队与安全</h2></div>
+    <section class="m3-card m3-list inset" data-dc-id="section-admin-links">
+      <a href="settings-users.html" class="m3-list-item" data-dc-id="link-users">
+        <span class="m3-leading-circle primary"><i data-m-icon="users"></i></span>
+        <div class="m3-list-text">
+          <span class="m3-body-large">成员与邀请</span>
+          <span class="m3-body-small muted">3 名成员 · 2 个有效邀请链接</span>
+        </div>
+        <i data-m-icon="chevron-right" class="muted" style="width: 20px; height: 20px"></i>
+      </a>
+      <a href="settings-access.html" class="m3-list-item" data-dc-id="link-access">
+        <span class="m3-leading-circle primary"><i data-m-icon="key"></i></span>
+        <div class="m3-list-text">
+          <span class="m3-body-large">访问与安全</span>
+          <span class="m3-body-small muted">租户 API 令牌 · 配对 Agent · 审计事件</span>
+        </div>
+        <i data-m-icon="chevron-right" class="muted" style="width: 20px; height: 20px"></i>
+      </a>
+    </section>
+
+    <!-- 连接配置 -->
+    <div class="m3-subheader"><h2 class="m3-subheader-title">服务器连接</h2></div>
+    <section class="m3-card" data-dc-id="section-connection">
+      <div class="m3-card-pad" style="gap: 14px">
+        <div class="m3-text-field" data-dc-id="hub-url-field">
+          <label for="settings-hub-url">Hub Base URL</label>
+          <input id="settings-hub-url" type="url" class="mono" value="https://hub.pandar.local/">
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span class="status-pill success"><i data-m-icon="wifi"></i>WebSocket 实时已连接</span>
+          <button type="button" class="m3-btn m3-btn-filled sm" data-save-btn data-dc-id="btn-save">已保存</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 外观与语言（M3 SegmentedButtons） -->
+    <div class="m3-subheader"><h2 class="m3-subheader-title">外观与语言</h2></div>
+    <section class="m3-card" data-dc-id="section-appearance">
+      <div class="m3-card-pad" style="gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 8px" data-dc-id="pref-language">
+          <span class="m3-label-large">显示语言</span>
+          <div class="m3-segmented" role="group" aria-label="显示语言">
+            <button type="button" aria-pressed="false">English</button>
+            <button type="button" aria-pressed="true">简体中文</button>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px" data-dc-id="pref-theme">
+          <span class="m3-label-large">颜色主题（支持动态取色）</span>
+          <div class="m3-segmented" role="group" aria-label="颜色主题">
+            <button type="button" aria-pressed="true">跟随系统</button>
+            <button type="button" aria-pressed="false">浅色</button>
+            <button type="button" aria-pressed="false">深色</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 账号与会话 -->
+    <div class="m3-subheader"><h2 class="m3-subheader-title">账号</h2></div>
+    <section class="m3-card" data-dc-id="section-account">
+      <div class="m3-card-pad" style="gap: 12px">
+        <div style="display: flex; align-items: center; gap: 12px" data-dc-id="account-identity">
+          <span class="m3-leading-circle primary">张</span>
+          <div class="m3-list-text">
+            <span class="m3-title-small">operator@pandar.local</span>
+            <span class="m3-body-small muted mono" data-dc-id="account-tenant">ten_workshop_01 · clerk</span>
+          </div>
+        </div>
+        <button type="button" class="m3-btn m3-btn-error-tonal full" data-dc-id="btn-sign-out"><i data-m-icon="logout"></i>退出当前会话</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="m3-nav-bar" aria-label="主导航" data-dc-id="bottom-nav">
+    <a href="printers.html" class="m3-nav-item" data-dc-id="nav-printers">
+      <span class="m3-nav-pill"><i data-m-icon="devices"></i></span>
+      <span class="m3-nav-label">设备</span>
+    </a>
+    <a href="jobs.html" class="m3-nav-item" data-dc-id="nav-jobs">
+      <span class="m3-nav-pill"><i data-m-icon="jobs"></i></span>
+      <span class="m3-nav-label">任务</span>
+    </a>
+    <a href="agents.html" class="m3-nav-item" data-dc-id="nav-agents">
+      <span class="m3-nav-pill"><i data-m-icon="agents"></i></span>
+      <span class="m3-nav-label">Agent</span>
+    </a>
+    <a href="settings.html" class="m3-nav-item" aria-current="page" data-dc-id="nav-settings">
+      <span class="m3-nav-pill"><i data-m-icon="settings"></i></span>
+      <span class="m3-nav-label">设置</span>
+    </a>
+  </nav>
+
+  <div class="android-gesture-bar on-nav" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

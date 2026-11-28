@@ -15,8 +15,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody
 import okhttp3.WebSocketListener
+import retrofit2.Response
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -31,19 +34,46 @@ import zip.iptables.pandar.android.data.remote.HubSession
 import zip.iptables.pandar.android.data.remote.HubSessionContext
 import zip.iptables.pandar.android.data.remote.PandarApi
 import zip.iptables.pandar.android.data.remote.appJson
+import zip.iptables.pandar.android.data.remote.dto.AgentCredentialRotateResponseDto
+import zip.iptables.pandar.android.data.remote.dto.AgentDto
+import zip.iptables.pandar.android.data.remote.dto.AgentPairingResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AgentsListDto
+import zip.iptables.pandar.android.data.remote.dto.ArtifactMetadataPreviewResponseDto
+import zip.iptables.pandar.android.data.remote.dto.AuditEventListResponseDto
+import zip.iptables.pandar.android.data.remote.dto.AuthStatusResponseDto
+import zip.iptables.pandar.android.data.remote.dto.ClearJobsOutcomeDto
 import zip.iptables.pandar.android.data.remote.dto.CommandResponseDto
 import zip.iptables.pandar.android.data.remote.dto.CommandStatusDto
+import zip.iptables.pandar.android.data.remote.dto.CreateAgentPairingRequestDto
+import zip.iptables.pandar.android.data.remote.dto.CreateJoinLinkRequestDto
+import zip.iptables.pandar.android.data.remote.dto.CreateTenantTokenRequestDto
+import zip.iptables.pandar.android.data.remote.dto.DiagnosePrinterRequestDto
+import zip.iptables.pandar.android.data.remote.dto.DiscoverPrintersRequestDto
 import zip.iptables.pandar.android.data.remote.dto.JobDto
 import zip.iptables.pandar.android.data.remote.dto.JobListDto
+import zip.iptables.pandar.android.data.remote.dto.JoinLinkListResponseDto
+import zip.iptables.pandar.android.data.remote.dto.JoinLinkResponseDto
+import zip.iptables.pandar.android.data.remote.dto.JoinLinkWithPlaintextResponseDto
+import zip.iptables.pandar.android.data.remote.dto.LinkPrinterRequestDto
 import zip.iptables.pandar.android.data.remote.dto.MobileTicketExchangeRequest
 import zip.iptables.pandar.android.data.remote.dto.MobileTicketExchangeResponse
 import zip.iptables.pandar.android.data.remote.dto.PrinterControlRequest
 import zip.iptables.pandar.android.data.remote.dto.PrinterDto
 import zip.iptables.pandar.android.data.remote.dto.PrinterListDto
-import zip.iptables.pandar.android.data.remote.dto.UNKNOWN_PRINTER_COMPATIBILITY_JSON
 import zip.iptables.pandar.android.data.remote.dto.RecoveryReasonRequestDto
 import zip.iptables.pandar.android.data.remote.dto.ReprintJobRequestDto
+import zip.iptables.pandar.android.data.remote.dto.RotateTenantTokenRequestDto
+import zip.iptables.pandar.android.data.remote.dto.RotatedTenantTokenResponseDto
+import zip.iptables.pandar.android.data.remote.dto.TenantResponseDto
+import zip.iptables.pandar.android.data.remote.dto.TenantTokenListResponseDto
+import zip.iptables.pandar.android.data.remote.dto.TenantTokenWithPlaintextResponseDto
+import zip.iptables.pandar.android.data.remote.dto.UNKNOWN_PRINTER_COMPATIBILITY_JSON
+import zip.iptables.pandar.android.data.remote.dto.UpdatePrinterRequestDto
+import zip.iptables.pandar.android.data.remote.dto.UpdateTenantRequestDto
+import zip.iptables.pandar.android.data.remote.dto.UpdateUserRoleRequestDto
+import zip.iptables.pandar.android.data.remote.dto.UserListResponseDto
+import zip.iptables.pandar.android.data.remote.dto.UserResponseDto
+import zip.iptables.pandar.android.data.remote.dto.WhoamiResponseDto
 import zip.iptables.pandar.android.data.remote.ws.PrinterEventsRepository
 import zip.iptables.pandar.android.domain.model.PrinterControlIntent
 
@@ -308,13 +338,39 @@ class PandarRepositorySessionTest {
 }
 
 private open class ImmediateApi : PandarApi {
+    override suspend fun authStatus(): AuthStatusResponseDto = unsupported()
+    override suspend fun whoami(): WhoamiResponseDto = unsupported()
     override suspend fun listPrinters(tenant: String) = PrinterListDto(emptyList())
     override suspend fun listJobs(tenant: String) = JobListDto(emptyList())
     override suspend fun listAgents(tenant: String) = AgentsListDto(emptyList())
     override suspend fun exchangeMobileLoginTicket(
         body: MobileTicketExchangeRequest,
     ): MobileTicketExchangeResponse = unsupported()
+    override suspend fun updateTenant(tenant: String, body: UpdateTenantRequestDto): TenantResponseDto = unsupported()
     override suspend fun getPrinter(tenant: String, printer: String): PrinterDto = unsupported()
+    override suspend fun updatePrinter(tenant: String, printer: String, body: UpdatePrinterRequestDto): PrinterDto = unsupported()
+    override suspend fun deletePrinter(tenant: String, printer: String): PrinterDto = unsupported()
+    override suspend fun refreshPrinterMaterials(tenant: String, printer: String): CommandResponseDto = unsupported()
+    override suspend fun deleteAgent(tenant: String, agent: String): AgentDto = unsupported()
+    override suspend fun createAgentPairing(tenant: String, body: CreateAgentPairingRequestDto): AgentPairingResponseDto = unsupported()
+    override suspend fun rotateAgentCredential(tenant: String, agent: String): AgentCredentialRotateResponseDto = unsupported()
+    override suspend fun refreshAgentPrinters(tenant: String, agent: String): CommandResponseDto = unsupported()
+    override suspend fun discoverPrinters(tenant: String, agent: String, body: DiscoverPrintersRequestDto): CommandResponseDto = unsupported()
+    override suspend fun diagnosePrinter(tenant: String, agent: String, body: DiagnosePrinterRequestDto): CommandResponseDto = unsupported()
+    override suspend fun linkPrinter(tenant: String, agent: String, body: LinkPrinterRequestDto): CommandResponseDto = unsupported()
+    override suspend fun clearJobs(tenant: String): ClearJobsOutcomeDto = unsupported()
+    override suspend fun deleteJob(tenant: String, job: String): Response<Unit> = unsupported()
+    override suspend fun previewArtifactMetadata(
+        tenant: String,
+        file: MultipartBody.Part,
+        fields: Map<String, RequestBody>,
+    ): ArtifactMetadataPreviewResponseDto = unsupported()
+    override suspend fun createJob(
+        tenant: String,
+        printer: String,
+        file: MultipartBody.Part,
+        fields: Map<String, RequestBody>,
+    ): JobDto = unsupported()
     override suspend fun getCommand(tenant: String, command: String): CommandResponseDto = unsupported()
     override suspend fun control(
         tenant: String,
@@ -331,6 +387,17 @@ private open class ImmediateApi : PandarApi {
         job: String,
         body: ReprintJobRequestDto,
     ): JobDto = unsupported()
+    override suspend fun listUsers(tenant: String): UserListResponseDto = unsupported()
+    override suspend fun updateUserRole(tenant: String, user: String, body: UpdateUserRoleRequestDto): UserResponseDto = unsupported()
+    override suspend fun removeUser(tenant: String, user: String): UserResponseDto = unsupported()
+    override suspend fun listJoinLinks(tenant: String): JoinLinkListResponseDto = unsupported()
+    override suspend fun createJoinLink(tenant: String, body: CreateJoinLinkRequestDto): JoinLinkWithPlaintextResponseDto = unsupported()
+    override suspend fun revokeJoinLink(tenant: String, link: String): JoinLinkResponseDto = unsupported()
+    override suspend fun listTenantTokens(tenant: String): TenantTokenListResponseDto = unsupported()
+    override suspend fun createTenantToken(tenant: String, body: CreateTenantTokenRequestDto): TenantTokenWithPlaintextResponseDto = unsupported()
+    override suspend fun rotateTenantToken(tenant: String, token: String, body: RotateTenantTokenRequestDto): RotatedTenantTokenResponseDto = unsupported()
+    override suspend fun revokeTenantToken(tenant: String, token: String): Response<Unit> = unsupported()
+    override suspend fun listAuditEvents(tenant: String, limit: Int): AuditEventListResponseDto = unsupported()
 
     protected fun unsupported(): Nothing = error("not used by this test")
 }

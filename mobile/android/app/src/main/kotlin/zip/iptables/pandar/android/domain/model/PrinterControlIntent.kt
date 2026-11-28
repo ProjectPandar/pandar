@@ -6,6 +6,13 @@ sealed interface PrinterControlIntent {
     data object Stop : PrinterControlIntent
     data object ToggleLight : PrinterControlIntent
     data class SetChamberLight(val on: Boolean) : PrinterControlIntent
+    data class SetPrintSpeed(val speedMode: Int) : PrinterControlIntent
+    data class SetFanSpeed(
+        val fanIndex: Int,
+        val speedPercent: Int,
+        val airduct: Boolean = false,
+    ) : PrinterControlIntent
+    data class SelectExtruder(val extruderId: Int) : PrinterControlIntent
     data class Home(val axes: List<PrinterAxis> = emptyList()) : PrinterControlIntent
     data class MoveAxes(
         val movements: List<PrinterAxisMovement>,

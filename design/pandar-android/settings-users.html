@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 成员与邀请</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1100px" data-dc-id="screen-settings-users">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar with-back" data-dc-id="topbar">
+    <a href="settings.html" class="m3-icon-btn" aria-label="返回设置"><i data-m-icon="arrow-back"></i></a>
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">成员与邀请</h1>
+      <span class="m3-top-bar-subtitle">Acme 工坊 · 3 名成员</span>
+    </div>
+  </header>
+
+  <div class="m3-search-bar">
+    <i data-m-icon="search"></i>
+    <input type="search" placeholder="搜索成员姓名或邮箱" aria-label="搜索成员">
+  </div>
+
+  <div class="scaffold-body">
+    <main class="scaffold-scroll has-fab">
+      <div class="chip-row" role="group" aria-label="按角色筛选" data-dc-id="members-filter">
+        <button type="button" class="m3-filter-chip" aria-pressed="true">全部 3</button>
+        <button type="button" class="m3-filter-chip" aria-pressed="false">租户管理员 1</button>
+        <button type="button" class="m3-filter-chip" aria-pressed="false">操作员 1</button>
+        <button type="button" class="m3-filter-chip" aria-pressed="false">查看者 1</button>
+      </div>
+
+      <div class="m3-subheader"><h2 class="m3-subheader-title">成员列表</h2></div>
+      <section class="m3-card m3-list inset" data-dc-id="members-list">
+        <div class="m3-list-item" data-dc-id="member-1">
+          <span class="m3-leading-circle primary">张</span>
+          <div class="m3-list-text">
+            <div style="display: flex; align-items: center; gap: 6px">
+              <span class="m3-body-large" style="font-weight: 500">张伟</span>
+              <span class="status-pill info" style="padding: 2px 7px; font-size: 10.5px">你</span>
+            </div>
+            <span class="m3-body-small muted">zhang.wei@acme.com · clerk</span>
+          </div>
+          <span class="m3-assist-chip">管理员</span>
+        </div>
+
+        <div class="m3-list-item" data-dc-id="member-2">
+          <span class="m3-leading-circle">李</span>
+          <div class="m3-list-text">
+            <span class="m3-body-large" style="font-weight: 500">李娜</span>
+            <span class="m3-body-small muted">li.na@acme.com · logto</span>
+          </div>
+          <span class="m3-assist-chip">操作员</span>
+        </div>
+
+        <div class="m3-list-item" data-dc-id="member-3">
+          <span class="m3-leading-circle">王</span>
+          <div class="m3-list-text">
+            <span class="m3-body-large" style="font-weight: 500">王芳</span>
+            <span class="m3-body-small muted">wang.fang@acme.com · betterauth</span>
+          </div>
+          <span class="m3-assist-chip">查看者</span>
+        </div>
+      </section>
+
+      <div class="m3-subheader">
+        <h2 class="m3-subheader-title">有效邀请链接（2）</h2>
+      </div>
+      <section style="display: flex; flex-direction: column; gap: 10px" data-dc-id="invites-list">
+        <article class="m3-card" data-dc-id="invite-1">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span class="status-pill success"><i data-m-icon="check-circle"></i>有效</span>
+                <span class="m3-assist-chip">租户管理员</span>
+              </div>
+              <span class="m3-label-medium muted">已用 1/5</span>
+            </div>
+            <div class="m3-body-small muted">任意已验证邮箱 · 7 天后过期</div>
+            <div class="m3-progress"><div class="m3-progress-bar" style="width: 20%"></div></div>
+            <div style="display: flex; justify-content: flex-end">
+              <button type="button" class="m3-btn m3-btn-error-tonal xs">吊销邀请</button>
+            </div>
+          </div>
+        </article>
+
+        <article class="m3-card" data-dc-id="invite-2">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span class="status-pill success"><i data-m-icon="check-circle"></i>有效</span>
+                <span class="m3-assist-chip">操作员</span>
+              </div>
+              <span class="m3-label-medium muted">已用 3/10</span>
+            </div>
+            <div class="m3-body-small muted">仅限 @acme.com · 23 天后过期</div>
+            <div class="m3-progress"><div class="m3-progress-bar" style="width: 30%"></div></div>
+            <div style="display: flex; justify-content: flex-end">
+              <button type="button" class="m3-btn m3-btn-error-tonal xs">吊销邀请</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <button type="button" class="m3-fab" data-dc-id="create-invite">
+      <i data-m-icon="plus"></i>
+      <span>创建邀请</span>
+    </button>
+  </div>
+
+  <div class="android-gesture-bar" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

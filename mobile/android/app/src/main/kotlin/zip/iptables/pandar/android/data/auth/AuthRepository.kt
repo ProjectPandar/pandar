@@ -113,6 +113,8 @@ class AuthRepository(
             tenantId = response.profile.tenantId,
             access = response.token,
             expiresAtMillis = Instant.parse(response.expiresAt).toEpochMilli(),
+            tenantName = response.profile.tenantName,
+            userName = response.profile.userName,
         )
         pendingAuthorization = null
     }

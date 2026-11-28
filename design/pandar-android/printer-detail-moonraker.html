@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 打印机详情（Klipper / Moonraker）</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1600px" data-dc-id="screen-detail-moonraker">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar with-back" data-dc-id="topbar">
+    <a href="printers.html" class="m3-icon-btn" aria-label="返回"><i data-m-icon="arrow-back"></i></a>
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">Index U1</h1>
+      <span class="m3-top-bar-subtitle">Klipper / Moonraker · <span class="mono">U1-9C4A18B20F11</span></span>
+    </div>
+    <a href="agents-diagnostics.html" class="m3-icon-btn" aria-label="诊断与更多"><i data-m-icon="more-vert"></i></a>
+  </header>
+
+  <main class="scaffold-scroll">
+    <section style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap" data-dc-id="detail-header">
+      <span class="status-pill info" data-dc-id="detail-status"><i data-m-icon="info"></i>空闲</span>
+      <span class="m3-assist-chip">Snapmaker U1</span>
+      <span class="m3-assist-chip">4 工具头</span>
+      <a href="jobs-dispatch.html" class="m3-btn m3-btn-filled xs" style="margin-left: auto"><i data-m-icon="plus"></i>派发</a>
+    </section>
+
+    <section class="camera-box" data-dc-id="detail-camera">
+      <svg class="feed" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="320" height="180" fill="#12151a"/>
+        <rect x="64" y="24" width="192" height="130" rx="4" fill="none" stroke="#313742" stroke-width="2"/>
+        <rect x="70" y="44" width="180" height="8" rx="2" fill="#3f4754"/>
+        <rect x="92" y="40" width="22" height="16" rx="2" fill="#64748b"/>
+        <rect x="132" y="40" width="22" height="16" rx="2" fill="#475569"/>
+        <rect x="172" y="40" width="22" height="16" rx="2" fill="#475569"/>
+        <rect x="212" y="40" width="22" height="16" rx="2" fill="#475569"/>
+        <rect x="86" y="132" width="148" height="7" rx="1" fill="#2c323c"/>
+      </svg>
+      <div class="camera-top-bar">
+        <span class="camera-pill"><span class="live-dot"></span>LIVE · stream.mjpg</span>
+        <button type="button" class="camera-fab-mini" aria-label="全屏"><i data-m-icon="fullscreen"></i></button>
+      </div>
+      <div class="camera-bottom-overlay">
+        <div style="display: flex; justify-content: space-between">
+          <span>当前空闲 · 就绪</span>
+          <span>支持 .gcode 派发</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2" data-dc-id="print-actions">
+      <button type="button" class="m3-control-tile" data-toggle-switch aria-checked="false" data-label-target="u1-light-txt">
+        <span class="m3-control-tile-head"><i data-m-icon="lightbulb"></i><span id="u1-light-txt" class="m3-label-small muted">已关闭</span></span>
+        <span class="m3-title-small">腔体照明</span>
+      </button>
+      <a href="printer-detail-homing.html" class="m3-control-tile">
+        <span class="m3-control-tile-head"><i data-m-icon="axis"></i><span class="m3-label-small muted">X/Y/Z</span></span>
+        <span class="m3-title-small">移动轴与归零</span>
+      </a>
+    </section>
+
+    <!-- 多喷头切换：M3 SegmentedButton -->
+    <div class="m3-subheader" data-dc-id="nozzle-selector">
+      <h2 class="m3-subheader-title">切换工具头（T0–T3）</h2>
+      <span class="m3-label-small muted">当前 T0 · 0.4 mm</span>
+    </div>
+    <div class="m3-segmented" role="group" aria-label="选择工具头">
+      <button type="button" aria-pressed="true">T0</button>
+      <button type="button" aria-pressed="false">T1</button>
+      <button type="button" aria-pressed="false">T2</button>
+      <button type="button" aria-pressed="false">T3</button>
+    </div>
+
+    <section class="m3-card" data-dc-id="temperatures-multi-nozzle">
+      <div class="m3-card-pad">
+        <div class="grid-2" data-dc-id="u1-nozzle-temps">
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">喷嘴 T0 · 0.4mm</span>
+            <span class="m3-telemetry-big">24°</span>
+            <span class="m3-label-small muted">目标 0°C</span>
+          </button>
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">喷嘴 T1 · 0.4mm</span>
+            <span class="m3-telemetry-big">24°</span>
+            <span class="m3-label-small muted">目标 0°C</span>
+          </button>
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">喷嘴 T2 · 0.4mm</span>
+            <span class="m3-telemetry-big">23°</span>
+            <span class="m3-label-small muted">目标 0°C</span>
+          </button>
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">喷嘴 T3 · 0.6mm</span>
+            <span class="m3-telemetry-big">23°</span>
+            <span class="m3-label-small muted">目标 0°C</span>
+          </button>
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">热床</span>
+            <span class="m3-telemetry-big">26°</span>
+            <span class="m3-label-small muted">目标 0°C</span>
+          </button>
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">腔体温度</span>
+            <span class="m3-telemetry-big">25°</span>
+            <span class="m3-label-small muted">室温</span>
+          </button>
+        </div>
+
+        <hr class="m3-divider">
+
+        <span class="m3-title-small">Moonraker 冷却风扇</span>
+        <div class="grid-2" data-dc-id="moonraker-fans">
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">部件冷却风扇</span>
+            <span class="m3-title-large">0%</span>
+            <div class="m3-progress"><div class="m3-progress-bar tertiary" style="width: 0%"></div></div>
+          </button>
+          <button type="button" class="m3-telemetry-tile">
+            <span class="m3-label-medium muted">腔体风扇</span>
+            <span class="m3-title-large">35%</span>
+            <div class="m3-progress"><div class="m3-progress-bar tertiary" style="width: 35%"></div></div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="m3-subheader" data-dc-id="filament-channels-title">
+      <h2 class="m3-subheader-title">耗材通道（Filament channels）</h2>
+      <span class="m3-label-small muted mono">AUTO_FEEDING</span>
+    </div>
+    <section class="m3-card" data-dc-id="moonraker-filament-channels">
+      <div class="m3-card-pad">
+        <div class="ams-slots-grid">
+          <div class="ams-slot active" data-dc-id="channel-0">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #10B981; color: #FFFFFF">1</span>
+              <span class="m3-label-small text-success" style="font-weight: 600">T0 激活</span>
+            </div>
+            <div><div class="m3-title-small">PLA 绿</div><div class="m3-label-small muted mono">#10B981</div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">退料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+
+          <div class="ams-slot" data-dc-id="channel-1">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #EAB308; color: #18181B">2</span>
+              <span class="m3-label-small muted">T1</span>
+            </div>
+            <div><div class="m3-title-small">PLA 黄</div><div class="m3-label-small muted mono">#EAB308</div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">进料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+
+          <div class="ams-slot" data-dc-id="channel-2">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #3B82F6; color: #FFFFFF">3</span>
+              <span class="m3-label-small muted">T2</span>
+            </div>
+            <div><div class="m3-title-small">PETG 蓝</div><div class="m3-label-small muted mono">#3B82F6</div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">进料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+
+          <div class="ams-slot" data-dc-id="channel-3">
+            <div style="display: flex; align-items: center; justify-content: space-between">
+              <span class="spool-badge" style="background: #71717A; color: #FFFFFF">4</span>
+              <span class="m3-label-small muted">T3</span>
+            </div>
+            <div><div class="m3-title-small">PLA 支撑</div><div class="m3-label-small muted mono">#71717A</div></div>
+            <div style="display: flex; gap: 6px">
+              <button type="button" class="m3-btn m3-btn-tonal xs" style="flex: 1">进料</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs" style="flex: 1">重读</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="android-gesture-bar" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

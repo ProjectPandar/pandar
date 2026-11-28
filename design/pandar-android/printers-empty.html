@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 设备（空状态）</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone fixed-h" data-dc-id="screen-printers-empty">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar" data-dc-id="topbar">
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">设备</h1>
+    </div>
+    <span class="status-pill success" data-dc-id="live-badge"><i data-m-icon="wifi"></i>实时</span>
+  </header>
+
+  <main class="scaffold-center" data-dc-id="empty-fleet">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 280px">
+      <span class="m3-leading-circle primary" style="width: 64px; height: 64px; border-radius: 20px"><i data-m-icon="print" style="width: 32px; height: 32px"></i></span>
+      <h2 class="m3-headline-small">还没有打印机</h2>
+      <p class="m3-body-medium muted">先配对本地 pandar-agent，再扫描局域网或手动添加打印机。</p>
+      <div style="display: flex; gap: 10px; margin-top: 8px">
+        <a href="agents.html" class="m3-btn m3-btn-tonal">配对 Agent</a>
+        <a href="printers-link.html" class="m3-btn m3-btn-filled">连接打印机</a>
+      </div>
+    </div>
+  </main>
+
+  <nav class="m3-nav-bar" aria-label="主导航" data-dc-id="bottom-nav">
+    <a href="printers.html" class="m3-nav-item" aria-current="page" data-dc-id="nav-printers">
+      <span class="m3-nav-pill"><i data-m-icon="devices"></i></span>
+      <span class="m3-nav-label">设备</span>
+    </a>
+    <a href="jobs.html" class="m3-nav-item" data-dc-id="nav-jobs">
+      <span class="m3-nav-pill"><i data-m-icon="jobs"></i></span>
+      <span class="m3-nav-label">任务</span>
+    </a>
+    <a href="agents.html" class="m3-nav-item" data-dc-id="nav-agents">
+      <span class="m3-nav-pill"><i data-m-icon="agents"></i></span>
+      <span class="m3-nav-label">Agent</span>
+    </a>
+    <a href="settings.html" class="m3-nav-item" data-dc-id="nav-settings">
+      <span class="m3-nav-pill"><i data-m-icon="settings"></i></span>
+      <span class="m3-nav-label">设置</span>
+    </a>
+  </nav>
+
+  <div class="android-gesture-bar on-nav" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

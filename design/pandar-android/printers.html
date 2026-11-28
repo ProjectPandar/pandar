@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 设备总览</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1360px" data-dc-id="screen-printers">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <!-- M3 Docked SearchBar Pill + 租户切换芯片 -->
+  <div class="m3-search-bar" data-dc-id="topbar">
+    <i data-m-icon="search"></i>
+    <input type="search" placeholder="搜索打印机或序列号" aria-label="搜索打印机或序列号">
+    <button type="button" class="tenant-pill-trigger" data-dc-id="tenant-switcher">
+      <span class="tenant-avatar">A</span>
+      <span>Acme</span>
+    </button>
+  </div>
+
+  <div class="scaffold-body">
+    <main class="scaffold-scroll has-fab">
+      <!-- 机队健康总览卡（Expressive M3 Tonal Hero） -->
+      <section class="m3-hero-banner" aria-label="机队状态" data-dc-id="summary-strip">
+        <div class="m3-hero-top">
+          <span class="m3-hero-icon"><i data-m-icon="warning"></i></span>
+          <div style="flex: 1; min-width: 0">
+            <div class="m3-title-medium">3 项需要关注</div>
+            <div class="m3-body-small" style="opacity: 0.85">1 台暂停 · 1 个任务停滞 · 1 个 Agent 离线</div>
+          </div>
+          <span class="status-pill success" data-dc-id="live-badge"><i data-m-icon="wifi"></i>实时</span>
+        </div>
+
+        <div class="m3-hero-stats" data-dc-id="fleet-stats">
+          <div class="m3-hero-stat" data-dc-id="stat-printers">
+            <span class="m3-label-small muted">打印机</span>
+            <span class="m3-title-medium">3 / 4</span>
+            <span class="m3-label-small muted">1 离线</span>
+          </div>
+          <a href="agents.html" class="m3-hero-stat" data-dc-id="stat-agents">
+            <span class="m3-label-small muted">Agent</span>
+            <span class="m3-title-medium">1 / 2</span>
+            <span class="m3-label-small muted">1 下线</span>
+          </a>
+          <a href="jobs.html" class="m3-hero-stat" data-dc-id="stat-jobs">
+            <span class="m3-label-small muted">进行中</span>
+            <span class="m3-title-medium">2 任务</span>
+            <span class="m3-label-small text-warning">1 停滞</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- 需要关注：M3 Floating Subheader + Borderless Grouped List -->
+      <div class="m3-subheader" data-dc-id="attention-header">
+        <h2 class="m3-subheader-title">需要关注</h2>
+        <span class="m3-label-small muted">按 Agent 分组</span>
+      </div>
+      <section class="m3-card m3-list inset" aria-label="需要关注" data-dc-id="attention">
+        <a href="printer-detail-bambu.html" class="m3-list-item" data-dc-id="attention-1">
+          <span class="m3-leading-circle warning"><i data-m-icon="warning"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large truncate">X1C 车间-02 已暂停</span>
+            <span class="m3-body-small muted truncate">车间 Agent · 1 条 HMS 警告</span>
+          </div>
+          <i data-m-icon="chevron-right" class="muted" style="width: 20px; height: 20px"></i>
+        </a>
+        <a href="jobs.html" class="m3-list-item" data-dc-id="attention-2">
+          <span class="m3-leading-circle warning"><i data-m-icon="jobs"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large truncate">任务停滞 · gear_box.3mf</span>
+            <span class="m3-body-small muted truncate">车间 Agent · 15 分钟未启动</span>
+          </div>
+          <i data-m-icon="chevron-right" class="muted" style="width: 20px; height: 20px"></i>
+        </a>
+        <div class="m3-list-item" data-dc-id="attention-3">
+          <span class="m3-leading-circle critical"><i data-m-icon="error"></i></span>
+          <a href="agents.html" class="m3-list-text">
+            <span class="m3-body-large truncate">实验室 Agent 离线</span>
+            <span class="m3-body-small muted truncate">A1 mini 实验室-01 失联</span>
+          </a>
+          <button type="button" class="m3-btn m3-btn-tonal xs">刷新</button>
+        </div>
+      </section>
+
+      <!-- M3 FilterChips -->
+      <div class="chip-row" role="group" aria-label="按状态筛选" data-dc-id="printers-filter">
+        <button type="button" class="m3-filter-chip" aria-pressed="true">全部 4</button>
+        <button type="button" class="m3-filter-chip" aria-pressed="false">在线 3</button>
+        <button type="button" class="m3-filter-chip" aria-pressed="false">打印中 1</button>
+        <button type="button" class="m3-filter-chip" aria-pressed="false">需要关注 2</button>
+      </div>
+
+      <!-- 打印机清单：M3 Floating Subheader + Expressive Tonal Cards -->
+      <div class="m3-subheader">
+        <h2 class="m3-subheader-title">打印机（4）</h2>
+        <span class="m3-label-small muted">3 台在线</span>
+      </div>
+
+      <section style="display: flex; flex-direction: column; gap: 10px" aria-label="打印机清单" data-dc-id="printers-list">
+        <a href="printer-detail-bambu.html" class="m3-card" data-dc-id="card-p1s">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span class="m3-leading-circle success"><i data-m-icon="print"></i></span>
+              <div class="m3-list-text">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                  <span class="m3-title-medium truncate">P1S 车间-01</span>
+                  <span class="status-pill success" data-dc-id="status-p1s"><i data-m-icon="check-circle"></i>打印中</span>
+                </div>
+                <span class="m3-body-small muted">Bambu Lab · P1S · <span class="mono">01P00A352600123</span></span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px">
+              <span class="mono" style="font-weight: 500">benchy.3mf</span>
+              <span class="muted">62% · 剩 1h 12m</span>
+            </div>
+            <div class="m3-progress"><div class="m3-progress-bar success" style="width: 62%"></div></div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <span class="m3-assist-chip"><i data-m-icon="thermometer"></i>喷嘴 220°</span>
+              <span class="m3-assist-chip"><i data-m-icon="thermometer"></i>热床 60°</span>
+              <span class="m3-assist-chip"><i data-m-icon="lightbulb"></i>灯光开</span>
+            </div>
+          </div>
+        </a>
+
+        <a href="printer-detail-bambu.html" class="m3-card" data-dc-id="card-x1c">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span class="m3-leading-circle warning"><i data-m-icon="print"></i></span>
+              <div class="m3-list-text">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                  <span class="m3-title-medium truncate">X1C 车间-02</span>
+                  <span class="status-pill warning" data-dc-id="status-x1c"><i data-m-icon="warning"></i>已暂停</span>
+                </div>
+                <span class="m3-body-small muted">Bambu Lab · X1 Carbon · <span class="mono">01S00C520800456</span></span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px">
+              <span class="mono" style="font-weight: 500">camera_mount.3mf</span>
+              <span class="text-warning">35% · 1 条 HMS</span>
+            </div>
+            <div class="m3-progress"><div class="m3-progress-bar warning" style="width: 35%"></div></div>
+          </div>
+        </a>
+
+        <a href="printer-detail-moonraker.html" class="m3-card" data-dc-id="card-u1">
+          <div class="m3-card-pad" style="gap: 8px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span class="m3-leading-circle primary"><i data-m-icon="print"></i></span>
+              <div class="m3-list-text">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                  <span class="m3-title-medium truncate">Index U1</span>
+                  <span class="status-pill info" data-dc-id="status-u1"><i data-m-icon="info"></i>空闲</span>
+                </div>
+                <span class="m3-body-small muted">Klipper / Moonraker · Snapmaker U1</span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <span class="m3-assist-chip">4 喷头 T0–T3</span>
+              <span class="m3-assist-chip">喷嘴 24°</span>
+              <span class="m3-assist-chip">热床 26°</span>
+            </div>
+          </div>
+        </a>
+
+        <a href="printer-detail-bambu.html" class="m3-card" data-dc-id="card-a1mini">
+          <div class="m3-list-item">
+            <span class="m3-leading-circle critical"><i data-m-icon="print"></i></span>
+            <div class="m3-list-text">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                <span class="m3-title-medium truncate">A1 mini 实验室-01</span>
+                <span class="status-pill critical" data-dc-id="status-a1mini"><i data-m-icon="error"></i>离线</span>
+              </div>
+              <span class="m3-body-small muted">实验室 Agent · 上次在线 3 小时前</span>
+            </div>
+          </div>
+        </a>
+      </section>
+    </main>
+
+    <!-- M3 Extended FAB -->
+    <a href="printers-link.html" class="m3-fab" data-dc-id="btn-link-printer">
+      <i data-m-icon="plus"></i>
+      <span>连接打印机</span>
+    </a>
+  </div>
+
+  <!-- M3 NavigationBar (80dp) -->
+  <nav class="m3-nav-bar" aria-label="主导航" data-dc-id="bottom-nav">
+    <a href="printers.html" class="m3-nav-item" aria-current="page" data-dc-id="nav-printers">
+      <span class="m3-nav-pill"><i data-m-icon="devices"></i></span>
+      <span class="m3-nav-label">设备</span>
+    </a>
+    <a href="jobs.html" class="m3-nav-item" data-dc-id="nav-jobs">
+      <span class="m3-nav-pill"><i data-m-icon="jobs"></i></span>
+      <span class="m3-nav-label">任务</span>
+    </a>
+    <a href="agents.html" class="m3-nav-item" data-dc-id="nav-agents">
+      <span class="m3-nav-pill"><i data-m-icon="agents"></i></span>
+      <span class="m3-nav-label">Agent</span>
+    </a>
+    <a href="settings.html" class="m3-nav-item" data-dc-id="nav-settings">
+      <span class="m3-nav-pill"><i data-m-icon="settings"></i></span>
+      <span class="m3-nav-label">设置</span>
+    </a>
+  </nav>
+
+  <div class="android-gesture-bar on-nav" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 派发打印任务</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1120px" data-dc-id="screen-jobs-dispatch">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <!-- M3 Full-Screen Dialog TopAppBar -->
+  <header class="m3-top-bar with-back" data-dc-id="topbar">
+    <a href="jobs.html" class="m3-icon-btn" aria-label="关闭"><i data-m-icon="close"></i></a>
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">派发打印任务</h1>
+    </div>
+  </header>
+
+  <main class="scaffold-scroll">
+    <div class="m3-subheader"><h2 class="m3-subheader-title">目标设备与文件</h2></div>
+    <section class="m3-card" data-dc-id="dispatch-target">
+      <div class="m3-card-pad" style="gap: 16px">
+        <div class="m3-text-field">
+          <label for="dispatch-printer">目标打印机</label>
+          <select id="dispatch-printer">
+            <option>P1S 车间-01（01P00A352600123）</option>
+            <option>X1C 车间-02（01S00C520800456）</option>
+            <option>Index U1 · Moonraker（仅 .gcode）</option>
+          </select>
+        </div>
+
+        <div class="m3-card-tonal" style="padding: 14px; gap: 10px" data-dc-id="dispatch-artifact">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span class="m3-leading-circle primary"><i data-m-icon="upload"></i></span>
+            <div style="flex: 1; min-width: 0">
+              <div class="m3-title-small mono truncate">benchy_dual_color.3mf</div>
+              <div class="m3-body-small muted">2.4 MB · 上限 256 MB · 已解析</div>
+            </div>
+            <button type="button" class="m3-btn m3-btn-tonal xs">重选</button>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 8px; border-top: 1px solid var(--m3-outline-variant)">
+            <div><div class="m3-label-small muted">项目</div><div class="m3-label-large">benchy</div></div>
+            <div><div class="m3-label-small muted">打印板</div><div class="m3-label-large">2 块</div></div>
+            <div><div class="m3-label-small muted">对象</div><div class="m3-label-large truncate">benchy, brim</div></div>
+          </div>
+        </div>
+
+        <div class="m3-text-field" data-dc-id="dispatch-plate">
+          <label for="dispatch-plate-sel">打印板</label>
+          <select id="dispatch-plate-sel">
+            <option>打印板 1 · 默认打印板（2 种耗材）</option>
+            <option>打印板 2 · 小件板（1 种耗材）</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <div class="m3-subheader"><h2 class="m3-subheader-title">耗材映射</h2></div>
+    <section class="m3-card" data-dc-id="dispatch-mapping">
+      <div class="m3-card-pad" style="gap: 14px">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <div>
+            <div class="m3-title-small">使用 AMS 自动供料</div>
+            <div class="m3-body-small muted">为打印板 1 的所需材料选择已装载槽位</div>
+          </div>
+          <button type="button" role="switch" aria-checked="true" aria-label="使用 AMS" class="m3-switch" data-toggle-switch></button>
+        </div>
+
+        <hr class="m3-divider">
+
+        <div class="m3-card-tonal" style="padding: 12px 14px; gap: 10px" data-dc-id="mapping-row-1">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span class="spool-badge" style="background: #F2F2F0; color: #18181B">1</span>
+            <div style="flex: 1">
+              <div class="m3-label-large">PLA（GFA00）</div>
+              <div class="m3-label-small muted">项目耗材 1 · 右喷头</div>
+            </div>
+          </div>
+          <button type="button" class="m3-btn m3-btn-outlined full" style="justify-content: space-between; background: var(--m3-surface-container-lowest)">
+            <span style="display: inline-flex; align-items: center; gap: 8px">
+              <span class="spool-badge" style="background: #F2F2F0; color: #18181B; width: 20px; height: 20px; font-size: 10px">A1</span>
+              <span>AMS-A 1 号槽 · PLA 白（78%）</span>
+            </span>
+            <i data-m-icon="chevron-down"></i>
+          </button>
+        </div>
+
+        <div class="m3-card-tonal" style="padding: 12px 14px; gap: 10px" data-dc-id="mapping-row-2">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span class="spool-badge" style="background: #D7262C; color: #FFFFFF">2</span>
+            <div style="flex: 1">
+              <div class="m3-label-large">PETG（GFG00）</div>
+              <div class="m3-label-small muted">项目耗材 2 · 右喷头</div>
+            </div>
+          </div>
+          <button type="button" class="m3-btn m3-btn-outlined full" style="justify-content: space-between; background: var(--m3-surface-container-lowest)">
+            <span style="display: inline-flex; align-items: center; gap: 8px">
+              <span class="spool-badge" style="background: #D7262C; color: #FFFFFF; width: 20px; height: 20px; font-size: 10px">A3</span>
+              <span>AMS-A 3 号槽 · PETG 红（62%）</span>
+            </span>
+            <i data-m-icon="chevron-down"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="m3-subheader"><h2 class="m3-subheader-title">打印选项</h2></div>
+    <section class="m3-card" data-dc-id="dispatch-options">
+      <div class="m3-card-pad" style="gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span class="m3-label-large">延时摄影</span>
+          <div class="m3-segmented" role="group" aria-label="延时摄影">
+            <button type="button" aria-pressed="true">开启</button>
+            <button type="button" aria-pressed="false">关闭</button>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span class="m3-label-large">自动热床调平</span>
+          <div class="m3-segmented" role="group" aria-label="自动热床调平">
+            <button type="button" aria-pressed="false">关闭</button>
+            <button type="button" aria-pressed="false">开启</button>
+            <button type="button" aria-pressed="true">自动</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="m3-bottom-bar" data-dc-id="dispatch-footer">
+    <a href="jobs.html" class="m3-btn m3-btn-outlined" style="flex: 1">取消</a>
+    <button type="button" class="m3-btn m3-btn-filled" style="flex: 2" data-dc-id="dispatch-submit">派发到 P1S 车间-01</button>
+  </div>
+
+  <div class="android-gesture-bar on-nav" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

@@ -104,4 +104,22 @@ class ControlsBodyShapeTest {
             """{"action":"ams_unload_filament","ams_id":1,"slot_id":2}""",
             encode(PrinterControlIntent.AmsUnloadFilament(amsId = 1, slotId = 2)),
         )
+
+    @Test fun set_print_speed() =
+        assertEquals(
+            """{"action":"set_print_speed","speed_mode":3}""",
+            encode(PrinterControlIntent.SetPrintSpeed(speedMode = 3)),
+        )
+
+    @Test fun set_fan_speed() =
+        assertEquals(
+            """{"action":"set_fan_speed","fan_index":1,"speed_percent":70,"airduct":true}""",
+            encode(PrinterControlIntent.SetFanSpeed(fanIndex = 1, speedPercent = 70, airduct = true)),
+        )
+
+    @Test fun select_extruder() =
+        assertEquals(
+            """{"action":"select_extruder","extruder_id":1}""",
+            encode(PrinterControlIntent.SelectExtruder(extruderId = 1)),
+        )
 }

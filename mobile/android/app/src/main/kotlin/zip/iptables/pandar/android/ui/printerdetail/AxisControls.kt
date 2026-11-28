@@ -2,10 +2,17 @@ package zip.iptables.pandar.android.ui.printerdetail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -30,7 +37,7 @@ internal fun AxisControls(
     onMoveAxis: (PrinterAxis, Double) -> Unit,
 ) {
     var confirmHome by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Move axes", style = MaterialTheme.typography.titleMedium)
         PrinterAxis.entries.forEach { axis ->
             Row(
@@ -38,19 +45,26 @@ internal fun AxisControls(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(axis.name, modifier = Modifier.width(20.dp), fontWeight = FontWeight.SemiBold)
+                Text(
+                    axis.name,
+                    modifier = Modifier.width(22.dp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
                 listOf(-10.0, -1.0, 1.0, 10.0).forEach { deltaMm ->
                     val signed = if (deltaMm > 0) "+${deltaMm.toInt()}" else deltaMm.toInt().toString()
-                    OutlinedButton(
+                    FilledTonalButton(
                         onClick = { onMoveAxis(axis, deltaMm) },
                         enabled = enabled,
+                        shape = RoundedCornerShape(14.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)
                             .semantics {
                                 contentDescription = "Move ${axis.name} by $signed mm"
                             },
                     ) {
-                        Text(signed)
+                        Text(signed, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -58,6 +72,7 @@ internal fun AxisControls(
         OutlinedButton(
             onClick = { confirmHome = true },
             enabled = enabled,
+            shape = RoundedCornerShape(50),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("Home all axes")
@@ -66,10 +81,12 @@ internal fun AxisControls(
     if (confirmHome) {
         AlertDialog(
             onDismissRequest = { confirmHome = false },
+            icon = { Icon(Icons.Default.Home, contentDescription = null) },
             title = { Text("Auto homing") },
             text = { Text("Are you sure you want to trigger auto homing?") },
+            shape = RoundedCornerShape(28.dp),
             confirmButton = {
-                TextButton(onClick = {
+                Button(onClick = {
                     confirmHome = false
                     onHome()
                 }) { Text("Homing") }

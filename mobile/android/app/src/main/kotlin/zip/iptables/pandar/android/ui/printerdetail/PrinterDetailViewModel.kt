@@ -3,7 +3,7 @@ package zip.iptables.pandar.android.ui.printerdetail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.Job as CoroutineJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zip.iptables.pandar.android.data.repository.PandarDataSource
+import zip.iptables.pandar.android.domain.model.Job
 import zip.iptables.pandar.android.domain.model.PandarState
 import zip.iptables.pandar.android.domain.model.Printer
 import zip.iptables.pandar.android.domain.model.PrinterAxis
@@ -23,6 +24,8 @@ import zip.iptables.pandar.android.domain.model.moveAxisIntent
 data class PrinterDetailUiState(
     val loading: Boolean = true,
     val printer: Printer? = null,
+    val printerJobs: List<Job> = emptyList(),
+    val cameraStreamUrl: String? = null,
     val inFlight: Boolean = false,
     val lastCommandId: String? = null,
     val lastCommandStatus: String? = null,
@@ -43,6 +46,7 @@ internal fun printerDetailUiState(
     domain: PandarState,
     printerId: String,
     request: PrinterDetailRequestState,
+    cameraStreamUrl: String? = null,
 ): PrinterDetailUiState {
     val current = request.takeIf { it.sessionGeneration == domain.sessionGeneration }
         ?: PrinterDetailRequestState(sessionGeneration = domain.sessionGeneration)
@@ -50,13 +54,15 @@ internal fun printerDetailUiState(
     return PrinterDetailUiState(
         loading = current.loading,
         printer = domain.printers.find { it.id == printerId },
+        printerJobs = domain.jobs.filter { it.printerId == printerId }.take(6),
+        cameraStreamUrl = cameraStreamUrl,
         inFlight = current.inFlight,
         lastCommandId = command?.id,
         lastCommandStatus = command?.status,
         error = current.error,
         toast = command
             ?.takeUnless { it.id == current.dismissedCommandId }
-            ?.let { "Command ${it.id.take(8)}: ${it.status}" }
+            ?.let { "指令 ${it.id.take(8)}: ${it.status}" }
             ?: current.toast,
     )
 }
@@ -68,18 +74,24 @@ class PrinterDetailViewModel(
     private val request = MutableStateFlow(
         PrinterDetailRequestState(sessionGeneration = pandar.state.value.sessionGeneration),
     )
-    private var loadJob: Job? = null
-    private var controlJob: Job? = null
+    private var loadJob: CoroutineJob? = null
+    private var controlJob: CoroutineJob? = null
 
     val state: StateFlow<PrinterDetailUiState> = combine(
         pandar.state,
         request,
-    ) { domain, request -> printerDetailUiState(domain, printerId, request) }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            printerDetailUiState(pandar.state.value, printerId, request.value),
-        )
+    ) { domain, request ->
+        printerDetailUiState(domain, printerId, request, pandar.cameraStreamUrl(printerId))
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        printerDetailUiState(
+            pandar.state.value,
+            printerId,
+            request.value,
+            pandar.cameraStreamUrl(printerId),
+        ),
+    )
 
     init {
         viewModelScope.launch {
@@ -105,6 +117,7 @@ class PrinterDetailViewModel(
             updateRequest(generation) { it.copy(loading = true, error = null) }
             try {
                 pandar.refreshPrinter(printerId)
+                runCatching { pandar.refreshJobs() }
                 updateRequest(generation) { it.copy(loading = false) }
             } catch (error: CancellationException) {
                 throw error
@@ -112,7 +125,7 @@ class PrinterDetailViewModel(
                 updateRequest(generation) {
                     it.copy(
                         loading = false,
-                        error = error.message ?: "Failed to load printer",
+                        error = error.message ?: "加载打印机详情失败",
                     )
                 }
             }
@@ -127,6 +140,7 @@ class PrinterDetailViewModel(
                 it.copy(
                     inFlight = true,
                     dismissedCommandId = commandId,
+                    error = null,
                     toast = null,
                 )
             }
@@ -139,9 +153,102 @@ class PrinterDetailViewModel(
                 updateRequest(generation) {
                     it.copy(
                         inFlight = false,
-                        error = error.message ?: "Control failed",
-                        toast = "Control failed",
+                        error = error.message ?: "控制指令发送失败",
+                        toast = "控制指令发送失败",
                     )
+                }
+            }
+        }
+    }
+
+    fun refreshMaterials() {
+        val generation = pandar.state.value.sessionGeneration
+        viewModelScope.launch {
+            updateRequest(generation) { it.copy(inFlight = true, error = null) }
+            try {
+                val cmd = pandar.refreshPrinterMaterials(printerId)
+                updateRequest(generation) {
+                    it.copy(inFlight = false, toast = "已请求刷新耗材状态（${cmd.status}）")
+                }
+                pandar.refreshPrinter(printerId)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                updateRequest(generation) {
+                    it.copy(inFlight = false, error = error.message ?: "刷新耗材失败")
+                }
+            }
+        }
+    }
+
+    fun updatePrinter(name: String, host: String, accessCode: String, onSuccess: () -> Unit) {
+        val generation = pandar.state.value.sessionGeneration
+        viewModelScope.launch {
+            updateRequest(generation) { it.copy(inFlight = true, error = null) }
+            try {
+                pandar.updatePrinter(printerId, name, host, accessCode)
+                updateRequest(generation) { it.copy(inFlight = false, toast = "打印机信息已更新") }
+                onSuccess()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                updateRequest(generation) {
+                    it.copy(inFlight = false, error = error.message ?: "更新打印机失败")
+                }
+            }
+        }
+    }
+
+    fun deletePrinter(onDeleted: () -> Unit) {
+        val generation = pandar.state.value.sessionGeneration
+        viewModelScope.launch {
+            updateRequest(generation) { it.copy(inFlight = true, error = null) }
+            try {
+                pandar.deletePrinter(printerId)
+                updateRequest(generation) { it.copy(inFlight = false) }
+                onDeleted()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                updateRequest(generation) {
+                    it.copy(inFlight = false, error = error.message ?: "删除打印机失败")
+                }
+            }
+        }
+    }
+
+    fun retryJob(jobId: String) = runJobAction("重试") { pandar.retry(jobId) }
+    fun reprintJob(jobId: String) = runJobAction("重新打印") { pandar.reprint(jobId) }
+    fun deleteJob(jobId: String) {
+        val generation = pandar.state.value.sessionGeneration
+        viewModelScope.launch {
+            updateRequest(generation) { it.copy(inFlight = true, error = null) }
+            try {
+                pandar.deleteJob(jobId)
+                updateRequest(generation) { it.copy(inFlight = false, toast = "任务记录已删除") }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                updateRequest(generation) {
+                    it.copy(inFlight = false, error = error.message ?: "删除任务失败")
+                }
+            }
+        }
+    }
+
+    private fun runJobAction(label: String, action: suspend () -> Any) {
+        val generation = pandar.state.value.sessionGeneration
+        viewModelScope.launch {
+            updateRequest(generation) { it.copy(inFlight = true, error = null) }
+            try {
+                action()
+                pandar.refreshJobs()
+                updateRequest(generation) { it.copy(inFlight = false, toast = "已提交$label") }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                updateRequest(generation) {
+                    it.copy(inFlight = false, error = error.message ?: "${label}失败")
                 }
             }
         }
@@ -172,9 +279,12 @@ class PrinterDetailViewModel(
     fun setChamber(temperatureCelsius: Int, wait: Boolean) = control(
         PrinterControlIntent.SetChamberTemperature(temperatureCelsius, wait),
     )
-    fun amsReread(amsId: Int, slotId: Int) = control(
-        PrinterControlIntent.AmsRereadRfid(amsId, slotId),
+    fun setPrintSpeed(speedMode: Int) = control(PrinterControlIntent.SetPrintSpeed(speedMode))
+    fun setFanSpeed(fanIndex: Int, speedPercent: Int, airduct: Boolean) = control(
+        PrinterControlIntent.SetFanSpeed(fanIndex, speedPercent, airduct),
     )
+    fun selectExtruder(extruderId: Int) = control(PrinterControlIntent.SelectExtruder(extruderId))
+    fun amsReread(amsId: Int, slotId: Int) = control(PrinterControlIntent.AmsRereadRfid(amsId, slotId))
     fun amsLoad(intent: PrinterControlIntent.AmsLoadFilament) = control(intent)
     fun amsUnload(intent: PrinterControlIntent.AmsUnloadFilament) = control(intent)
 }

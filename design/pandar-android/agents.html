@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · Agent 节点与发现</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1340px" data-dc-id="screen-agents">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar" data-dc-id="topbar">
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">Agent</h1>
+      <span class="m3-top-bar-subtitle">Acme 工坊 · 1/2 已连接</span>
+    </div>
+    <button type="button" class="m3-icon-btn" aria-label="刷新全部"><i data-m-icon="refresh"></i></button>
+  </header>
+
+  <div class="scaffold-body">
+    <main class="scaffold-scroll has-fab">
+      <!-- 已配对节点 -->
+      <div class="m3-subheader">
+        <h2 class="m3-subheader-title">已配对节点（2）</h2>
+      </div>
+
+      <section style="display: flex; flex-direction: column; gap: 10px" data-dc-id="agents-card">
+        <article class="m3-card" data-dc-id="agent-1">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span class="m3-leading-circle success"><i data-m-icon="agents"></i></span>
+              <div class="m3-list-text">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                  <span class="m3-title-medium">车间 Agent</span>
+                  <span class="status-pill success"><i data-m-icon="check-circle"></i>在线</span>
+                </div>
+                <span class="m3-body-small muted">3 台打印机 · v0.9.4 · <span class="mono">01JCK3...0PD</span></span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap" data-dc-id="agent-1-actions">
+              <button type="button" class="m3-btn m3-btn-tonal xs"><i data-m-icon="radar"></i>发现打印机</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs"><i data-m-icon="refresh"></i>刷新</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs">设置</button>
+              <button type="button" class="m3-icon-btn" style="width: 30px; height: 30px; margin-left: auto; opacity: 0.35" disabled aria-label="在线节点不可删除"><i data-m-icon="trash" style="width: 17px; height: 17px"></i></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="m3-card" data-dc-id="agent-2">
+          <div class="m3-card-pad" style="gap: 10px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span class="m3-leading-circle critical"><i data-m-icon="agents"></i></span>
+              <div class="m3-list-text">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+                  <span class="m3-title-medium">实验室 Agent</span>
+                  <span class="status-pill critical"><i data-m-icon="error"></i>离线</span>
+                </div>
+                <span class="m3-body-small muted">1 台打印机 · v0.9.1 · <span class="mono">01JCK4...UI9</span></span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap" data-dc-id="agent-2-actions">
+              <button type="button" class="m3-btn m3-btn-tonal xs" disabled><i data-m-icon="radar"></i>发现打印机</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs"><i data-m-icon="refresh"></i>刷新</button>
+              <button type="button" class="m3-btn m3-btn-outlined xs">设置</button>
+              <button type="button" class="m3-icon-btn text-error" style="width: 30px; height: 30px; margin-left: auto" aria-label="删除离线 Agent"><i data-m-icon="trash" style="width: 17px; height: 17px"></i></button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 局域网发现的打印机 -->
+      <div class="m3-subheader">
+        <h2 class="m3-subheader-title">局域网发现（SSDP / mDNS）</h2>
+        <span class="m3-label-small muted">车间 Agent</span>
+      </div>
+      <section class="m3-card m3-list inset" data-dc-id="discovery-card">
+        <div class="m3-list-item" style="cursor: default" data-dc-id="discover-1">
+          <span class="m3-leading-circle primary"><i data-m-icon="print"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large">P1P 车间-04</span>
+            <span class="m3-body-small muted mono">192.168.1.47 · 01P00A352600987</span>
+          </div>
+          <a href="printers-link.html" class="m3-btn m3-btn-filled xs" data-dc-id="adopt-printer">接入</a>
+        </div>
+        <div class="m3-list-item" style="cursor: default" data-dc-id="discover-2">
+          <span class="m3-leading-circle"><i data-m-icon="print"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large">P1S 车间-01</span>
+            <span class="m3-body-small muted mono">192.168.1.42 · Bambu Lab</span>
+          </div>
+          <span class="status-pill success"><i data-m-icon="check-circle"></i>已连接</span>
+        </div>
+        <div class="m3-list-item" style="cursor: default" data-dc-id="discover-3">
+          <span class="m3-leading-circle"><i data-m-icon="print"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large">Index U1</span>
+            <span class="m3-body-small muted mono">10.1.61.14 · _snapmaker._tcp</span>
+          </div>
+          <span class="status-pill success"><i data-m-icon="check-circle"></i>已连接</span>
+        </div>
+      </section>
+
+      <!-- 打印机诊断入口 -->
+      <div class="m3-subheader">
+        <h2 class="m3-subheader-title">打印机诊断</h2>
+      </div>
+      <section class="m3-card m3-list inset" data-dc-id="diagnostics-entry">
+        <a href="agents-diagnostics.html" class="m3-list-item">
+          <span class="m3-leading-circle warning"><i data-m-icon="warning"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large">X1C 车间-02</span>
+            <span class="m3-body-small text-warning">上次诊断：5 项检查 · 1 项异常</span>
+          </div>
+          <i data-m-icon="chevron-right" class="muted" style="width: 20px; height: 20px"></i>
+        </a>
+        <a href="agents-diagnostics.html" class="m3-list-item">
+          <span class="m3-leading-circle success"><i data-m-icon="check-circle"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large">P1S 车间-01</span>
+            <span class="m3-body-small muted">运行 MQTT / FTPS / 固件连通性检查</span>
+          </div>
+          <span class="m3-btn m3-btn-tonal xs">诊断</span>
+        </a>
+        <a href="agents-diagnostics.html" class="m3-list-item">
+          <span class="m3-leading-circle primary"><i data-m-icon="radar"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-body-large">Index U1（Moonraker）</span>
+            <span class="m3-body-small muted">检查 HTTP API / Klipper / WebSocket / 摄像头</span>
+          </div>
+          <span class="m3-btn m3-btn-tonal xs">诊断</span>
+        </a>
+      </section>
+    </main>
+
+    <!-- M3 Extended FAB -->
+    <a href="settings-access.html" class="m3-fab" data-dc-id="pair-agent">
+      <i data-m-icon="plus"></i>
+      <span>配对 Agent</span>
+    </a>
+  </div>
+
+  <nav class="m3-nav-bar" aria-label="主导航" data-dc-id="bottom-nav">
+    <a href="printers.html" class="m3-nav-item" data-dc-id="nav-printers">
+      <span class="m3-nav-pill"><i data-m-icon="devices"></i></span>
+      <span class="m3-nav-label">设备</span>
+    </a>
+    <a href="jobs.html" class="m3-nav-item" data-dc-id="nav-jobs">
+      <span class="m3-nav-pill"><i data-m-icon="jobs"></i></span>
+      <span class="m3-nav-label">任务</span>
+    </a>
+    <a href="agents.html" class="m3-nav-item" aria-current="page" data-dc-id="nav-agents">
+      <span class="m3-nav-pill"><i data-m-icon="agents"></i></span>
+      <span class="m3-nav-label">Agent</span>
+    </a>
+    <a href="settings.html" class="m3-nav-item" data-dc-id="nav-settings">
+      <span class="m3-nav-pill"><i data-m-icon="settings"></i></span>
+      <span class="m3-nav-label">设置</span>
+    </a>
+  </nav>
+
+  <div class="android-gesture-bar on-nav" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

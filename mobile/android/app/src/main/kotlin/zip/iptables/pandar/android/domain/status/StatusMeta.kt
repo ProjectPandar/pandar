@@ -5,13 +5,14 @@ import zip.iptables.pandar.android.domain.model.Severity
 data class StatusMeta(val severity: Severity, val label: String)
 
 private val SUCCESS_TOKENS = setOf(
-    "online", "ok", "succeeded", "completed", "running", "printing", "ready",
+    "online", "ok", "succeeded", "completed", "running", "printing", "ready", "pass", "passed", "supported",
 )
 private val WARNING_TOKENS = setOf(
-    "warning", "queued", "sent", "acknowledged", "connecting", "problem", "degraded", "pending",
+    "warning", "warn", "queued", "sent", "acknowledged", "connecting", "problem", "degraded",
+    "pending", "paused", "pause", "stalled", "preparing",
 )
 private val CRITICAL_TOKENS = setOf(
-    "failed", "offline", "unavailable", "error", "down",
+    "failed", "fail", "offline", "unavailable", "error", "down", "cancelled", "canceled",
 )
 
 fun statusMeta(rawStatus: String): StatusMeta {

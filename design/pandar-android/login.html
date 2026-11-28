@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 登录</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone fixed-h" data-dc-id="screen-login">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <main class="scaffold-center" data-dc-id="login-content">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 312px">
+      <span class="m3-leading-circle primary" style="width: 64px; height: 64px; border-radius: 20px" data-dc-id="brand-icon">
+        <i data-m-icon="print" style="width: 32px; height: 32px"></i>
+      </span>
+
+      <h1 class="m3-display-small" data-dc-id="brand-title">Pandar</h1>
+      <p class="m3-body-medium muted" data-dc-id="login-subtitle">登录你的自托管 Hub，实时查看机队状态、摄像头画面并控制打印机。</p>
+
+      <div class="m3-card" style="width: 100%; text-align: left" data-dc-id="login-hub-card">
+        <div class="m3-list-item" style="cursor: default">
+          <span class="m3-leading-circle"><i data-m-icon="cloud"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-label-medium muted">目标服务器</span>
+            <span class="m3-body-medium mono truncate">https://hub.pandar.local/</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="m3-btn m3-btn-filled full" style="margin-top: 4px" data-signin-trigger data-dc-id="btn-sign-in">通过浏览器登录</button>
+      <div id="signin-spinner" class="m3-spinner" hidden aria-label="登录中"></div>
+
+      <a href="setup.html" class="m3-btn m3-btn-text" data-dc-id="btn-change-server">更改 Hub 服务器</a>
+    </div>
+  </main>
+
+  <div class="android-gesture-bar" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

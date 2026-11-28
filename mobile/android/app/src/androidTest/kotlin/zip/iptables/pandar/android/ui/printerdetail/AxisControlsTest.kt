@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import zip.iptables.pandar.android.data.remote.dto.PrinterAxis
+import zip.iptables.pandar.android.domain.model.PrinterAxis
 
 @RunWith(AndroidJUnit4::class)
 class AxisControlsTest {

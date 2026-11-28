@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 连接打印机</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone fixed-h" data-dc-id="screen-printers-link">
+  <header class="android-status-bar">
+    <span>03:20</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <div class="m3-search-bar">
+    <i data-m-icon="search"></i>
+    <input type="search" placeholder="搜索打印机或序列号" aria-label="搜索打印机或序列号">
+    <button type="button" class="tenant-pill-trigger"><span class="tenant-avatar">A</span><span>Acme</span></button>
+  </div>
+
+  <!-- M3 ModalBottomSheet (28dp top radius, drag handle) -->
+  <div class="m3-scrim" data-dc-id="link-printer-scrim">
+    <div class="m3-bottom-sheet" role="dialog" aria-labelledby="link-title" data-dc-id="link-printer-sheet">
+      <div class="sheet-handle"></div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+        <div>
+          <h2 id="link-title" class="m3-headline-small">连接打印机</h2>
+          <p class="m3-body-small muted" style="margin-top: 2px">通过本地 Agent 接入 Bambu Lab 或 Klipper 设备</p>
+        </div>
+        <a href="printers.html" class="m3-icon-btn" aria-label="关闭"><i data-m-icon="close"></i></a>
+      </div>
+
+      <!-- M3 SegmentedButton with checkmarks -->
+      <div class="m3-segmented" role="group" aria-label="打印机家族" data-dc-id="link-family">
+        <button type="button" aria-pressed="true">Bambu Lab</button>
+        <button type="button" aria-pressed="false">Klipper / Moonraker</button>
+      </div>
+
+      <div class="m3-text-field on-sheet" data-dc-id="link-agent">
+        <label for="link-agent-select">所属 Agent</label>
+        <select id="link-agent-select">
+          <option>车间 Agent（在线 · 3 台打印机）</option>
+          <option>实验室 Agent（离线）</option>
+        </select>
+      </div>
+
+      <div class="m3-text-field on-sheet" data-dc-id="link-host">
+        <label for="link-host-input">主机地址（IP 或 host:port）</label>
+        <input id="link-host-input" type="text" class="mono" value="192.168.1.47">
+      </div>
+
+      <div class="m3-text-field on-sheet" data-dc-id="link-serial">
+        <label for="link-serial-input">设备序列号</label>
+        <input id="link-serial-input" type="text" class="mono" value="01P00A352600987">
+      </div>
+
+      <div class="m3-text-field on-sheet" data-dc-id="link-access-code">
+        <label for="link-code-input">LAN 访问码 / API Key（可选）</label>
+        <input id="link-code-input" type="password" class="mono" value="••••••••">
+      </div>
+
+      <div class="m3-text-field on-sheet" data-dc-id="link-name">
+        <label for="link-name-input">显示名称（可选）</label>
+        <input id="link-name-input" type="text" value="P1P 车间-04">
+      </div>
+
+      <a href="agents.html" class="m3-card" data-dc-id="link-discover-shortcut">
+        <div class="m3-list-item">
+          <span class="m3-leading-circle primary"><i data-m-icon="radar"></i></span>
+          <div class="m3-list-text">
+            <span class="m3-label-large">从局域网发现导入</span>
+            <span class="m3-body-small muted">通过 Agent 扫描 SSDP / mDNS 一键接入</span>
+          </div>
+          <i data-m-icon="chevron-right" class="muted" style="width: 20px; height: 20px"></i>
+        </div>
+      </a>
+
+      <div style="display: flex; gap: 10px; padding-top: 4px">
+        <a href="printers.html" class="m3-btn m3-btn-outlined" style="flex: 1">取消</a>
+        <button type="button" class="m3-btn m3-btn-filled" style="flex: 2" data-dc-id="btn-link-submit">连接并验证</button>
+      </div>
+    </div>
+    <div class="android-gesture-bar on-sheet">
+      <span class="android-gesture-pill"></span>
+    </div>
+  </div>
+</div>
+<script src="icons.js"></script>
+</body>
+</html>

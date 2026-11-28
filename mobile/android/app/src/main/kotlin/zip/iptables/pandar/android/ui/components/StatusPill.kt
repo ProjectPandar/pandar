@@ -23,33 +23,39 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import zip.iptables.pandar.android.domain.model.Severity
 import zip.iptables.pandar.android.domain.status.statusMeta
-import zip.iptables.pandar.android.ui.theme.CriticalColor
-import zip.iptables.pandar.android.ui.theme.CriticalContainer
-import zip.iptables.pandar.android.ui.theme.SuccessColor
-import zip.iptables.pandar.android.ui.theme.SuccessContainer
-import zip.iptables.pandar.android.ui.theme.WarningColor
-import zip.iptables.pandar.android.ui.theme.WarningContainer
+import zip.iptables.pandar.android.ui.theme.LocalPandarStatusColors
 
 @Composable
-fun StatusPill(rawStatus: String, modifier: Modifier = Modifier) {
+fun StatusPill(
+    rawStatus: String,
+    modifier: Modifier = Modifier,
+    overrideLabel: String? = null,
+) {
     val meta = statusMeta(rawStatus)
+    val statusColors = LocalPandarStatusColors.current
     val icon: ImageVector
     val fg: Color
     val bg: Color
     when (meta.severity) {
         Severity.SUCCESS -> {
-            icon = Icons.Default.CheckCircle; fg = SuccessColor; bg = SuccessContainer
+            icon = Icons.Default.CheckCircle
+            fg = statusColors.success
+            bg = statusColors.successContainer
         }
         Severity.WARNING -> {
-            icon = Icons.Default.Warning; fg = WarningColor; bg = WarningContainer
+            icon = Icons.Default.Warning
+            fg = statusColors.warning
+            bg = statusColors.warningContainer
         }
         Severity.CRITICAL -> {
-            icon = Icons.Default.Error; fg = CriticalColor; bg = CriticalContainer
+            icon = Icons.Default.Error
+            fg = statusColors.critical
+            bg = statusColors.criticalContainer
         }
         Severity.INFO -> {
             icon = Icons.Default.Info
-            fg = MaterialTheme.colorScheme.onSurface
-            bg = MaterialTheme.colorScheme.surfaceVariant
+            fg = statusColors.info
+            bg = statusColors.infoContainer
         }
     }
     Row(
@@ -58,8 +64,13 @@ fun StatusPill(rawStatus: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = meta.severity.name, tint = fg, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(text = meta.label, style = MaterialTheme.typography.labelMedium, color = fg)
+        Icon(icon, contentDescription = meta.severity.name, tint = fg, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = overrideLabel ?: meta.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = fg,
+            maxLines = 1,
+        )
     }
 }
