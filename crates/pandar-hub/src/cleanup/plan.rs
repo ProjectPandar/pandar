@@ -28,6 +28,10 @@ impl CleanupPlan {
         Self { cutoffs }
     }
 
+    pub(super) fn machine_events_cutoff(&self) -> &str {
+        &self.cutoffs.machine_events
+    }
+
     pub(super) fn selection(&self, category: CleanupCategory) -> CleanupSelection<'_> {
         match category {
             CleanupCategory::Jobs => CleanupSelection {

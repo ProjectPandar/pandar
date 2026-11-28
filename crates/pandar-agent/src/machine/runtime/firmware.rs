@@ -231,37 +231,40 @@ pub(crate) async fn forward_print_reports_with_firmware_retry<T>(
                     error = %error,
                     "printer report forwarding failed; retrying"
                 );
-                let transition = match context
-                    .firmware
-                    .cache
-                    .begin_generation(
-                        &config,
-                        endpoint.clone(),
-                        &sender,
-                        Some(context.firmware.generation),
-                    )
-                    .await
-                {
-                    Ok(Some(transition)) => transition,
-                    Ok(None) => return,
-                    Err(error) => {
-                        tracing::warn!(
-                            serial = %endpoint.serial,
-                            error = %format!("{error:#}"),
-                            "printer firmware generation invalidation failed"
-                        );
+                if !presence.disconnect_invalidated {
+                    let transition = match context
+                        .firmware
+                        .cache
+                        .begin_generation(
+                            &config,
+                            endpoint.clone(),
+                            &sender,
+                            Some(context.firmware.generation),
+                        )
+                        .await
+                    {
+                        Ok(Some(transition)) => transition,
+                        Ok(None) => return,
+                        Err(error) => {
+                            tracing::warn!(
+                                serial = %endpoint.serial,
+                                error = %format!("{error:#}"),
+                                "printer firmware generation invalidation failed"
+                            );
+                            return;
+                        }
+                    };
+                    context.firmware.generation = transition.generation();
+                    drop(transition);
+                    context.device_features.invalidate(&endpoint.serial).await;
+                    if sender
+                        .send(feature_event(&config, endpoint.serial.clone(), None))
+                        .await
+                        .is_err()
+                    {
                         return;
                     }
-                };
-                context.firmware.generation = transition.generation();
-                drop(transition);
-                context.device_features.invalidate(&endpoint.serial).await;
-                if sender
-                    .send(feature_event(&config, endpoint.serial.clone(), None))
-                    .await
-                    .is_err()
-                {
-                    return;
+                    presence.disconnect_invalidated = true;
                 }
             }
         }

@@ -9,6 +9,7 @@ use crate::repositories::{
 pub(super) mod clear;
 pub(super) mod delete;
 mod lifecycle;
+mod machine_events;
 mod mapping;
 mod recovery;
 mod repository;

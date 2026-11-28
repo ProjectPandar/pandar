@@ -19,6 +19,7 @@ use tracing_subscriber::fmt::MakeWriter;
 use pandar_protocol::agent::v1::{CameraStreamMode, HubCommand, hub_camera_command, hub_command};
 
 mod controls;
+mod delete_e2e;
 mod details;
 mod h2c;
 mod link;

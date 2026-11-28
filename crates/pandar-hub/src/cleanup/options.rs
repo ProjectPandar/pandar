@@ -3,6 +3,7 @@ use serde::Serialize;
 use time::{Duration, OffsetDateTime, format_description::well_known::Rfc3339};
 
 pub const DEFAULT_REVOKED_TOKENS_RETENTION_DAYS: i64 = 7;
+pub const DEFAULT_MACHINE_EVENTS_RETENTION_DAYS: i64 = 7;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CleanupMode {
@@ -42,7 +43,10 @@ impl CleanupOptions {
         Ok(Self {
             completed_jobs_days: retention_days("PANDAR_RETENTION_COMPLETED_JOBS_DAYS", 90)?,
             commands_days: retention_days("PANDAR_RETENTION_COMMANDS_DAYS", 90)?,
-            machine_events_days: retention_days("PANDAR_RETENTION_MACHINE_EVENTS_DAYS", 30)?,
+            machine_events_days: retention_days(
+                "PANDAR_RETENTION_MACHINE_EVENTS_DAYS",
+                DEFAULT_MACHINE_EVENTS_RETENTION_DAYS,
+            )?,
             audit_days: retention_days("PANDAR_RETENTION_AUDIT_DAYS", 365)?,
             expired_tickets_days: retention_days("PANDAR_RETENTION_EXPIRED_TICKETS_DAYS", 7)?,
             revoked_tokens_days: retention_days(
@@ -58,7 +62,7 @@ impl Default for CleanupOptions {
         Self {
             completed_jobs_days: 90,
             commands_days: 90,
-            machine_events_days: 30,
+            machine_events_days: DEFAULT_MACHINE_EVENTS_RETENTION_DAYS,
             audit_days: 365,
             expired_tickets_days: 7,
             revoked_tokens_days: DEFAULT_REVOKED_TOKENS_RETENTION_DAYS,

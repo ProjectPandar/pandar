@@ -172,3 +172,118 @@ async fn postgres_printer_repository_upsert_list_when_configured() {
         vec![partial]
     );
 }
+
+#[tokio::test]
+async fn postgres_delete_printer_and_agent_purge_machine_events_when_configured() {
+    let Some(database) = postgres_database().await else {
+        eprintln!("skipping PostgreSQL test; PANDAR_TEST_POSTGRES_URL is not set");
+        return;
+    };
+
+    let tenants = TenantRepository::new(database.clone());
+    let agents = AgentRepository::new(database.clone());
+    let printers = PrinterRepository::new(database.clone());
+    let tenant = tenants
+        .create("pg-delete-me", "PG Delete Machine Events")
+        .await
+        .unwrap();
+    let agent = agents.create(tenant.id, "pg-delete-agent").await.unwrap();
+    let printer_a =
+        crate::repositories::test_helpers::insert_printer_fixture(&database, tenant.id, agent.id)
+            .await
+            .unwrap();
+    let printer_b =
+        crate::repositories::test_helpers::insert_printer_fixture(&database, tenant.id, agent.id)
+            .await
+            .unwrap();
+
+    let Database::Postgres(pool) = &*database else {
+        panic!("expected PostgreSQL database");
+    };
+    for (printer_id, count) in [(&printer_a, 15_usize), (&printer_b, 10_usize)] {
+        for index in 0..count {
+            sqlx::query(
+                "INSERT INTO machine_events (
+                    id, tenant_id, agent_id, printer_id, job_id, event_key, kind, severity,
+                    message, code, payload_json, observed_at, created_at
+                ) VALUES ($1, $2, $3, $4, NULL, $5, 'hms', 'warning', '', '10008', '{}', $6, $6)",
+            )
+            .bind(uuid::Uuid::new_v4().to_string())
+            .bind(tenant.id.to_string())
+            .bind(agent.id.to_string())
+            .bind(printer_id)
+            .bind(format!("pg-delete:{printer_id}:{index}"))
+            .bind("2026-11-28T00:00:00Z")
+            .execute(pool)
+            .await
+            .unwrap();
+        }
+    }
+
+    // Online agent delete must fail with AgentOnline and preserve its printers' machine events.
+    agents
+        .claim_online_session(
+            tenant.id,
+            agent.id,
+            "pg-online-session",
+            "0.2.2",
+            "2026-11-28T00:00:00Z",
+        )
+        .await
+        .unwrap();
+    assert!(matches!(
+        agents
+            .delete_offline_with_audit(tenant.id, agent.id, AuditActor::no_auth())
+            .await
+            .unwrap_err(),
+        RepositoryError::AgentOnline
+    ));
+    let count_while_online: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM machine_events")
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    assert_eq!(count_while_online, 25);
+
+    // Per-printer cap trim works on PostgreSQL and keeps only the newest rows per printer.
+    let trimmed =
+        crate::repositories::machine_events::trim_per_printer_excess_in_batches(&database, 12, 5)
+            .await
+            .unwrap();
+    assert_eq!(trimmed, 3);
+    let count_after_trim: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM machine_events")
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    assert_eq!(count_after_trim, 22);
+
+    // Deleting printer_a clears its machine events while leaving printer_b's intact.
+    printers
+        .delete_with_audit(tenant.id, &printer_a, AuditActor::no_auth())
+        .await
+        .unwrap();
+    let count_after_printer_delete: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM machine_events")
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    assert_eq!(count_after_printer_delete, 10);
+
+    // Deleting the offline agent clears printer_b and its remaining machine events.
+    agents
+        .mark_offline_if_current(
+            tenant.id,
+            agent.id,
+            "pg-online-session",
+            "2026-11-28T00:01:00Z",
+        )
+        .await
+        .unwrap();
+    agents
+        .delete_offline_with_audit(tenant.id, agent.id, AuditActor::no_auth())
+        .await
+        .unwrap();
+    let count_after_agent_delete: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM machine_events")
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    assert_eq!(count_after_agent_delete, 0);
+}

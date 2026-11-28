@@ -67,6 +67,15 @@ async fn execute_cleanup(database: &Database, plan: &CleanupPlan) -> anyhow::Res
         CleanupCategory::TenantTokens,
         CleanupCategory::JoinLinks,
     ] {
+        if matches!(category, CleanupCategory::MachineEvents) {
+            crate::repositories::machine_events::purge_older_than_in_batches(
+                database,
+                plan.machine_events_cutoff(),
+                crate::repositories::machine_events::MACHINE_EVENT_DELETE_BATCH_SIZE,
+            )
+            .await?;
+            continue;
+        }
         let selection = plan.selection(category);
         delete_category(
             database,

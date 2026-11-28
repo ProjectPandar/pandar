@@ -109,6 +109,10 @@ pub async fn run_from_env() -> anyhow::Result<()> {
     let _artifact_lifecycle = runtime::spawn_artifact_lifecycle(state.clone());
     let _auth_retention_cleanup =
         runtime::spawn_auth_retention_cleanup(state.clone(), cleanup_options.revoked_tokens_days);
+    let _machine_event_retention_cleanup = runtime::spawn_machine_event_retention_cleanup(
+        state.clone(),
+        cleanup_options.machine_events_days,
+    );
     let _control_plane = start_control_plane(state.clone()).await?;
     let http = axum::serve(listener, routes::router(state.clone()));
     let observability = axum::serve(

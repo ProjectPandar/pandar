@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
     entities::machine_events,
-    repositories::{JobWithArtifact, RepositoryResult},
+    repositories::{JobWithArtifact, PrinterLiveStatus, RepositoryResult},
 };
 
 use super::{
@@ -14,6 +14,9 @@ use super::{
     correlation::PrinterMatch,
     state::{PrintUpdate, is_terminal_status},
 };
+
+const MAX_MACHINE_EVENT_PAYLOAD_BYTES: usize = 1024;
+const PROGRESS_EVENT_PERCENT_BUCKET: u8 = 10;
 
 #[derive(Debug, Clone)]
 struct MachineEventInsert {
@@ -23,6 +26,12 @@ struct MachineEventInsert {
     message: String,
     code: Option<String>,
     payload_json: String,
+}
+
+#[derive(Serialize)]
+struct TruncatedPayload {
+    truncated: bool,
+    original_bytes: usize,
 }
 
 #[derive(Serialize)]
@@ -40,6 +49,7 @@ pub(super) async fn insert_job_events<C>(
     connection: &C,
     input: &ApplyPrintReport,
     printer: &PrinterMatch,
+    merged_live_status: &PrinterLiveStatus,
     job: &JobWithArtifact,
     update: &PrintUpdate,
 ) -> RepositoryResult<bool>
@@ -60,7 +70,7 @@ where
     if let Some(event) = terminal_event(input, job, update) {
         inserted |= insert_event(connection, input, printer, Some(job), event).await?;
     }
-    for event in diagnostic_events(input, printer, Some(job)) {
+    for event in diagnostic_events(input, printer, merged_live_status, Some(job)) {
         inserted |= insert_event(connection, input, printer, Some(job), event).await?;
     }
     Ok(inserted)
@@ -70,12 +80,13 @@ pub(super) async fn insert_printer_events<C>(
     connection: &C,
     input: &ApplyPrintReport,
     printer: &PrinterMatch,
+    merged_live_status: &PrinterLiveStatus,
 ) -> RepositoryResult<bool>
 where
     C: sea_orm::ConnectionTrait,
 {
     let mut inserted = false;
-    for event in diagnostic_events(input, printer, None) {
+    for event in diagnostic_events(input, printer, merged_live_status, None) {
         inserted |= insert_event(connection, input, printer, None, event).await?;
     }
     Ok(inserted)
@@ -138,23 +149,16 @@ fn progress_event_key(job: &JobWithArtifact, input: &ApplyPrintReport) -> Option
         || input.current_layer.is_some()
         || input.total_layers.is_some();
     has_progress.then(|| {
+        let percent_bucket = input
+            .percent
+            .map(|value| (value / PROGRESS_EVENT_PERCENT_BUCKET) * PROGRESS_EVENT_PERCENT_BUCKET);
         format!(
-            "print-progress:{}:{}:{}:{}:{}:{}",
+            "print-progress:{}:{}:{}",
             job.job.id,
-            input.observed_at,
             input.gcode_state.as_deref().unwrap_or(""),
-            input
-                .percent
+            percent_bucket
                 .map(|value| value.to_string())
                 .unwrap_or_default(),
-            input
-                .current_layer
-                .map(|value| value.to_string())
-                .unwrap_or_default(),
-            input
-                .total_layers
-                .map(|value| value.to_string())
-                .unwrap_or_default()
         )
     })
 }
@@ -185,30 +189,45 @@ fn terminal_event(
 fn diagnostic_events(
     input: &ApplyPrintReport,
     printer: &PrinterMatch,
+    merged_live_status: &PrinterLiveStatus,
     job: Option<&JobWithArtifact>,
 ) -> Vec<MachineEventInsert> {
     input
         .diagnostics
         .iter()
+        .filter(|diagnostic| {
+            should_record_diagnostic(diagnostic, input, &printer.live_status, merged_live_status)
+        })
         .map(|diagnostic| {
             let code_or_hash = code_or_message_hash(diagnostic);
             let event_key = match job {
-                Some(_) if diagnostic.kind == "hms" => {
+                Some(_) if diagnostic.kind == "hms" && input.hms.is_some() => {
                     format!("hms:{}:{}:{}", printer.id, code_or_hash, input.observed_at)
                 }
+                Some(job) if diagnostic.kind == "hms" => {
+                    format!("hms:{}:{}", job.job.id, code_or_hash)
+                }
                 Some(job) if diagnostic.kind == "print_error" => {
-                    format!(
-                        "print-error:{}:{}:{}",
-                        job.job.id, code_or_hash, input.observed_at
-                    )
+                    format!("print-error:{}:{}", job.job.id, code_or_hash)
                 }
                 Some(job) => format!(
+                    "machine:{}:{}:{}",
+                    job.job.id, diagnostic.kind, code_or_hash
+                ),
+                None if diagnostic.kind == "hms" && input.hms.is_some() => format!(
                     "machine:{}:{}:{}:{}",
-                    job.job.id, diagnostic.kind, code_or_hash, input.observed_at
+                    printer.id, diagnostic.kind, code_or_hash, input.observed_at
+                ),
+                None if diagnostic.kind == "print_error" && input.print_error.is_some() => format!(
+                    "machine:{}:{}:{}:{}",
+                    printer.id, diagnostic.kind, code_or_hash, input.observed_at
                 ),
                 None => format!(
                     "machine:{}:{}:{}:{}",
-                    printer.id, diagnostic.kind, code_or_hash, input.observed_at
+                    printer.id,
+                    diagnostic.kind,
+                    code_or_hash,
+                    observed_at_hour(&input.observed_at)
                 ),
             };
             MachineEventInsert {
@@ -217,10 +236,65 @@ fn diagnostic_events(
                 severity: diagnostic.severity.clone(),
                 message: diagnostic.message.clone(),
                 code: diagnostic.code.clone(),
-                payload_json: diagnostic.payload_json.clone(),
+                payload_json: bounded_payload_json(&diagnostic.payload_json),
             }
         })
         .collect()
+}
+
+fn should_record_diagnostic(
+    diagnostic: &PrintReportDiagnostic,
+    input: &ApplyPrintReport,
+    previous_live_status: &PrinterLiveStatus,
+    merged_live_status: &PrinterLiveStatus,
+) -> bool {
+    match diagnostic.kind.as_str() {
+        "hms" => {
+            if let Some(code) = diagnostic
+                .code
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+            {
+                let already_active = previous_live_status
+                    .hms
+                    .iter()
+                    .any(|item| format!("{:04X}", item.code).eq_ignore_ascii_case(code));
+                if already_active {
+                    return false;
+                }
+            }
+            true
+        }
+        "print_error" => {
+            if diagnostic.code.is_none() && diagnostic.message.trim() == "0" {
+                return false;
+            }
+            if input.print_error.is_some()
+                && previous_live_status.print_error == input.print_error
+                && merged_live_status.error_generation == previous_live_status.error_generation
+            {
+                return false;
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
+fn observed_at_hour(observed_at: &str) -> &str {
+    observed_at.get(..13).unwrap_or(observed_at)
+}
+
+fn bounded_payload_json(payload_json: &str) -> String {
+    if payload_json.len() <= MAX_MACHINE_EVENT_PAYLOAD_BYTES {
+        return payload_json.to_owned();
+    }
+    serde_json::to_string(&TruncatedPayload {
+        truncated: true,
+        original_bytes: payload_json.len(),
+    })
+    .expect("truncated payload summary is serializable")
 }
 
 fn code_or_message_hash(diagnostic: &PrintReportDiagnostic) -> String {

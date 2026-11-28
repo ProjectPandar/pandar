@@ -2,7 +2,7 @@ use anyhow::Context;
 use pandar_core::{Agent, AgentId, AgentStatus, TenantId};
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, ConnectionTrait, EntityTrait, PaginatorTrait,
-    QueryFilter, QueryOrder, TransactionTrait,
+    QueryFilter, QueryOrder, QuerySelect, TransactionTrait,
 };
 use serde::Serialize;
 
@@ -26,7 +26,7 @@ use crate::{
         Database, TransactionDialectExt, UniqueConstraint, is_foreign_key_violation,
         is_unique_violation,
     },
-    entities::{agents, tenants},
+    entities::{agents, printers, tenants},
     repositories::{
         AuditActor, RepositoryError, RepositoryResult,
         audit::{EmptyAuditMetadata, audit_metadata, insert_audit_event_tx, record_audit_event},
@@ -135,6 +135,38 @@ impl AgentRepository {
         actor: AuditActor,
     ) -> RepositoryResult<Agent> {
         let connection = self.database.sea_orm_connection();
+        let Some(model) = agents::Entity::find_by_id(agent_id.to_string())
+            .one(&connection)
+            .await
+            .context("failed to check agent before delete")?
+        else {
+            return Err(RepositoryError::MissingAgent);
+        };
+        if model.tenant_id != tenant_id.to_string() {
+            return Err(RepositoryError::MissingAgent);
+        }
+        if agent_from_model(model)?.status == AgentStatus::Online {
+            return Err(RepositoryError::AgentOnline);
+        }
+        let printer_ids: Vec<String> = printers::Entity::find()
+            .select_only()
+            .column(printers::Column::Id)
+            .filter(printers::Column::TenantId.eq(tenant_id.to_string()))
+            .filter(printers::Column::AgentId.eq(agent_id.to_string()))
+            .into_tuple()
+            .all(&connection)
+            .await
+            .context("failed to list agent printers before delete")?;
+        for printer_id in printer_ids {
+            crate::repositories::machine_events::delete_for_printer_in_batches(
+                &self.database,
+                &printer_id,
+                crate::repositories::machine_events::MACHINE_EVENT_DELETE_BATCH_SIZE,
+            )
+            .await
+            .context("failed to delete agent printer machine events")?;
+        }
+
         let tx = connection
             .begin_write_transaction()
             .await

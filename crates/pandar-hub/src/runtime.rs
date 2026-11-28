@@ -12,7 +12,11 @@ use crate::{
 };
 
 mod auth_retention;
+mod machine_events_retention;
 pub use auth_retention::spawn_auth_retention_cleanup;
+pub use machine_events_retention::spawn_machine_event_retention_cleanup;
+#[cfg(test)]
+pub(crate) use machine_events_retention::spawn_machine_event_retention_cleanup_with_cap;
 
 const STALE_SESSION_TIMEOUT: Duration = Duration::from_secs(45);
 const STALE_SESSION_SWEEP_INTERVAL: Duration = Duration::from_secs(15);

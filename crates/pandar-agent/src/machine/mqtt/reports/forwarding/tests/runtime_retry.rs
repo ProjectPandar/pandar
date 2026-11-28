@@ -145,3 +145,80 @@ async fn periodic_printer_refresh_runtime_failure_retries_with_fresh_timer() {
     .await;
     task.await.unwrap();
 }
+
+#[tokio::test(start_paused = true)]
+async fn repeated_offline_failures_emit_invalidation_only_once() {
+    let config = test_config();
+    let endpoint = endpoint();
+    let firmware_cache = FirmwareObservationCache::default();
+    let device_features = DeviceFeatureCache::default();
+    let (sender, mut receiver) = mpsc::channel(128);
+    let transition = firmware_cache
+        .begin_generation(&config, endpoint.clone(), &sender, None)
+        .await
+        .unwrap()
+        .unwrap();
+    let generation_one = transition.generation();
+    drop(transition);
+    let _ = next_event(&mut receiver).await;
+
+    let transport = crate::machine::mqtt::FakeMqttTransport::with_subscribe_failures(10);
+    let task = tokio::spawn({
+        let config = config.clone();
+        let endpoint = endpoint.clone();
+        let firmware_cache = firmware_cache.clone();
+        let device_features = device_features.clone();
+        async move {
+            crate::machine::runtime::forward_print_reports_with_firmware_retry(
+                config,
+                transport,
+                endpoint,
+                Duration::from_secs(10),
+                sender,
+                Duration::from_secs(5),
+                RuntimeReportContext {
+                    device_features,
+                    firmware: FirmwareReportContext {
+                        cache: firmware_cache,
+                        generation: generation_one,
+                    },
+                },
+            )
+            .await;
+        }
+    });
+
+    // First offline failure emits offline snapshot, firmware invalidation, and feature clear once.
+    let offline = next_snapshot(&mut receiver).await;
+    assert_eq!(offline.state, "offline");
+    let invalidation = next_event(&mut receiver).await;
+    assert!(matches!(
+        invalidation.event,
+        Some(agent_event::Event::PrinterFirmwareInvalidated(_))
+    ));
+    let features = next_event(&mut receiver).await;
+    assert!(matches!(
+        features.event,
+        Some(agent_event::Event::PrinterDeviceFeaturesSnapshot(ref snap))
+            if snap.device_features.is_none()
+    ));
+
+    // Across multiple 5s offline retries, no further Hub invalidation events are emitted.
+    for _ in 0..4 {
+        advance(Duration::from_secs(5)).await;
+        yield_now().await;
+    }
+    assert!(
+        receiver.try_recv().is_err(),
+        "repeated offline failures must not spam firmware or feature invalidations to Hub"
+    );
+
+    drop(receiver);
+    advance(Duration::from_secs(5)).await;
+    settle_until(
+        || task.is_finished(),
+        "retry wrapper must exit once the receiver closes",
+    )
+    .await;
+    task.await.unwrap();
+}

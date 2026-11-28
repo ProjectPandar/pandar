@@ -33,6 +33,7 @@ const PRINTER_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
 #[derive(Debug, Default)]
 pub(crate) struct MqttPresenceState {
     offline: bool,
+    pub(crate) disconnect_invalidated: bool,
 }
 
 pub(crate) struct MqttForwardingContext<'a> {
@@ -141,6 +142,7 @@ where
         .subscribe(&topics.report)
         .await
         .with_context(|| format!("subscribe to report topic {}", topics.report))?;
+    context.presence.disconnect_invalidated = false;
     let mut firmware_processor = if let Some(firmware) = context.firmware.take() {
         Some(
             super::firmware::FirmwareReportProcessor::start(

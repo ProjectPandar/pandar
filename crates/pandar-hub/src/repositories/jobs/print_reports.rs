@@ -184,7 +184,7 @@ where
     .await?;
     let job = correlate_job(transaction, &input, &printer).await?;
     let Some(job) = job else {
-        let inserted = insert_printer_events(transaction, &input, &printer).await?;
+        let inserted = insert_printer_events(transaction, &input, &printer, &merged.state).await?;
         return Ok(AppliedPrintReport {
             printer_id: Some(printer.id.clone()),
             printer: None,
@@ -237,7 +237,15 @@ where
     let inserted_job_events = if !changed || wrote {
         if let Some(job) = job.as_ref() {
             let persisted = update_from_job(job);
-            insert_job_events(transaction, &input, &printer, job, &persisted).await?
+            insert_job_events(
+                transaction,
+                &input,
+                &printer,
+                &merged.state,
+                job,
+                &persisted,
+            )
+            .await?
         } else {
             false
         }

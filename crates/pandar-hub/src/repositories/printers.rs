@@ -3,7 +3,7 @@ use pandar_core::{AgentId, Printer, TenantId};
 use sea_orm::{
     ActiveValue::Set,
     ColumnTrait, ConnectionTrait, DatabaseTransaction, EntityTrait, PaginatorTrait, QueryFilter,
-    QueryOrder, TransactionTrait,
+    QueryOrder,
     sea_query::{Expr, ExprTrait},
 };
 
@@ -121,8 +121,25 @@ impl PrinterRepository {
         actor: AuditActor,
     ) -> RepositoryResult<PrinterWithLiveStatus> {
         let connection = self.database.sea_orm_connection();
-        let tx = connection
-            .begin()
+        let exists = printers::Entity::find_by_id(printer_id)
+            .filter(printers::Column::TenantId.eq(tenant_id.to_string()))
+            .one(&connection)
+            .await
+            .context("failed to check printer before delete")?;
+        if exists.is_none() {
+            return Err(RepositoryError::MissingPrinter);
+        }
+        crate::repositories::machine_events::delete_for_printer_in_batches(
+            &self.database,
+            printer_id,
+            crate::repositories::machine_events::MACHINE_EVENT_DELETE_BATCH_SIZE,
+        )
+        .await
+        .context("failed to delete printer machine events")?;
+
+        let tx = self
+            .database
+            .begin_write_transaction()
             .await
             .context("failed to begin printer delete audit transaction")?;
         let query = printers::Entity::find_by_id(printer_id)
@@ -174,9 +191,9 @@ impl PrinterRepository {
         access_code: Option<String>,
         actor: AuditActor,
     ) -> RepositoryResult<Printer> {
-        let connection = self.database.sea_orm_connection();
-        let tx = connection
-            .begin()
+        let tx = self
+            .database
+            .begin_write_transaction()
             .await
             .context("failed to begin printer update audit transaction")?;
         let Some(model) = printers::Entity::find_by_id(printer_id)

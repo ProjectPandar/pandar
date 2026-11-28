@@ -4,6 +4,7 @@ mod audit;
 mod auth;
 mod commands;
 mod jobs;
+pub(crate) mod machine_events;
 mod materials;
 mod personal_presets;
 pub(crate) mod printer_event_tickets;
