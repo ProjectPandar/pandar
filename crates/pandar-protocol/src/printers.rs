@@ -1,6 +1,9 @@
-use pandar_core::{BambuDeviceFeatures, BambuNozzleSystem, PrinterCoolingSystem};
+use pandar_core::{
+    BambuDeviceFeatures, BambuNozzleSystem, CameraTouchAction, PrinterCamera, PrinterCoolingSystem,
+};
 
 use crate::agent::v1::{
+    CameraTouchAction as ProtoCameraTouchAction, PrinterCamera as ProtoPrinterCamera,
     PrinterCoolingFan as ProtoCoolingFan, PrinterCoolingFanKind as ProtoFanKind,
     PrinterCoolingMode as ProtoMode, PrinterCoolingSystem as ProtoCoolingSystem,
     PrinterDeviceFeatures as ProtoDeviceFeatures, PrinterNozzleDevice as ProtoNozzleDevice,
@@ -92,5 +95,31 @@ pub fn proto_nozzle_system(system: BambuNozzleSystem) -> ProtoNozzleSystem {
             pos: holder.pos,
             info: holder.info,
         }),
+    }
+}
+
+pub fn proto_camera(camera: PrinterCamera) -> ProtoPrinterCamera {
+    ProtoPrinterCamera {
+        id: camera.id,
+        name: camera.name,
+        aspect_ratio: camera.aspect_ratio.unwrap_or_default(),
+        touch_supported: camera.touch_supported,
+    }
+}
+
+pub fn proto_camera_touch_action(action: CameraTouchAction) -> ProtoCameraTouchAction {
+    match action {
+        CameraTouchAction::Down => ProtoCameraTouchAction::Down,
+        CameraTouchAction::Move => ProtoCameraTouchAction::Move,
+        CameraTouchAction::Up => ProtoCameraTouchAction::Up,
+    }
+}
+
+pub fn core_camera_touch_action(action: i32) -> Option<CameraTouchAction> {
+    match ProtoCameraTouchAction::try_from(action).ok()? {
+        ProtoCameraTouchAction::Down => Some(CameraTouchAction::Down),
+        ProtoCameraTouchAction::Move => Some(CameraTouchAction::Move),
+        ProtoCameraTouchAction::Up => Some(CameraTouchAction::Up),
+        ProtoCameraTouchAction::Unspecified => None,
     }
 }

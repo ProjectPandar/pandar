@@ -67,6 +67,8 @@ pub(super) fn printer_from_model(
                 .map(|value| serde_json::from_str::<PrinterCoolingSystem>(&value))
                 .transpose()
                 .context("failed to rehydrate printer cooling system")?,
+            cameras: serde_json::from_str(&model.cameras_json)
+                .context("failed to rehydrate printer cameras")?,
             bambu_device_features: model
                 .bambu_fun_bits
                 .map(|value| BambuDeviceFeatures::from_hex(&value))

@@ -12,12 +12,20 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-import { apiIdSegment } from './api-path'
+import {
+  CameraSwitcher,
+  CameraTouchSurface,
+  CameraTouchToggle,
+  CameraVideoElement,
+  useDefaultTouchArmed,
+  usePrinterCameras,
+} from './dashboard-printer-camera-view'
 import type { Printer } from './dashboard-types'
 
 export function CameraDialogControl({ printer }: { printer: Printer }) {
   const t = useTranslations('inventory')
   const { openCamera } = useDashboardCamera()
+  const cameraCount = printer.cameras?.length ?? 0
 
   return (
     <Button
@@ -28,6 +36,12 @@ export function CameraDialogControl({ printer }: { printer: Printer }) {
     >
       <VideoIcon />
       {t('viewCamera')}
+      {cameraCount > 1 ? (
+        <>
+          {' '}
+          <span className="text-xs font-normal text-muted-foreground">({cameraCount})</span>
+        </>
+      ) : null}
     </Button>
   )
 }
@@ -52,13 +66,19 @@ export function DashboardCameraProvider({ children }: { children: ReactNode }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [printer, setPrinter] = useState<Printer | null>(null)
   const [open, setOpen] = useState(false)
+  const { cameras, selectedCamera, selectCamera } = usePrinterCameras(printer)
+  const { armed, setArmed } = useDefaultTouchArmed(false)
+  const [touchStatus, setTouchStatus] = useState<string | null>(null)
+
+  const touchSupported = selectedCamera?.touch_supported === true
   const pictureInPictureSupported =
     printer !== null &&
+    !touchSupported &&
     document.pictureInPictureEnabled &&
     typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function'
 
   useEffect(() => {
-    if (!printer) return
+    if (!printer || touchSupported) return
 
     const video = videoRef.current
     const handleLeavePictureInPicture = () => {
@@ -66,7 +86,7 @@ export function DashboardCameraProvider({ children }: { children: ReactNode }) {
     }
     video?.addEventListener('leavepictureinpicture', handleLeavePictureInPicture)
     return () => video?.removeEventListener('leavepictureinpicture', handleLeavePictureInPicture)
-  }, [open, printer])
+  }, [open, printer, touchSupported])
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen)
@@ -82,8 +102,16 @@ export function DashboardCameraProvider({ children }: { children: ReactNode }) {
 
   const openCamera = (nextPrinter: Printer) => {
     setPrinter(nextPrinter)
+    selectCamera(nextPrinter.cameras?.[0]?.id ?? null)
+    setTouchStatus(null)
     setOpen(true)
   }
+
+  const defaultTouchMessage = armed
+    ? selectedCamera?.aspect_ratio
+      ? `${selectedCamera.aspect_ratio.replace(':', '×')} · ${t('cameraTouchHint')}`
+      : t('cameraTouchHint')
+    : t('cameraTouchLockedHint')
 
   return (
     <DashboardCameraContext.Provider value={{ openCamera }}>
@@ -91,19 +119,43 @@ export function DashboardCameraProvider({ children }: { children: ReactNode }) {
       <Dialog open={open} onOpenChange={handleOpenChange}>
         {printer ? (
           <DialogContent className="sm:max-w-3xl" closeLabel={t('closeCamera')} keepMounted>
-            <DialogHeader>
-              <DialogTitle>{t('cameraTitle')}</DialogTitle>
+            <DialogHeader className="flex-row flex-wrap items-center justify-between gap-2 pr-8">
+              <div className="flex flex-wrap items-center gap-3">
+                <DialogTitle>{t('cameraTitle')}</DialogTitle>
+                <CameraSwitcher
+                  cameras={cameras}
+                  onSelect={(id) => {
+                    selectCamera(id)
+                    setTouchStatus(null)
+                  }}
+                  selectedCamera={selectedCamera}
+                />
+              </div>
+              {touchSupported ? (
+                <CameraTouchToggle
+                  armed={armed}
+                  onToggle={() => {
+                    setArmed((current) => !current)
+                    setTouchStatus(null)
+                  }}
+                />
+              ) : null}
             </DialogHeader>
             <div ref={frameRef} className="relative overflow-hidden rounded-md bg-black">
-              <video
-                ref={videoRef}
-                aria-label={t('cameraTitle')}
-                autoPlay
-                className="aspect-video w-full bg-black object-contain"
-                muted
-                playsInline
-                src={`/api/tenants/${apiIdSegment(printer.tenant_id, 'tenant_id')}/printers/${apiIdSegment(printer.id, 'printer_id')}/camera.mp4`}
-              />
+              {touchSupported && selectedCamera ? (
+                <CameraTouchSurface
+                  armed={armed}
+                  camera={selectedCamera}
+                  onStatusChange={setTouchStatus}
+                  printer={printer}
+                />
+              ) : (
+                <CameraVideoElement
+                  camera={selectedCamera}
+                  printer={printer}
+                  videoRef={videoRef}
+                />
+              )}
               <div className="absolute right-3 top-3 flex gap-2">
                 {pictureInPictureSupported ? (
                   <Button
@@ -131,6 +183,12 @@ export function DashboardCameraProvider({ children }: { children: ReactNode }) {
                 </Button>
               </div>
             </div>
+            {touchSupported ? (
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="truncate font-mono">{touchStatus ?? defaultTouchMessage}</span>
+                <span className="shrink-0">{t('cameraTouchOperatorHint')}</span>
+              </div>
+            ) : null}
           </DialogContent>
         ) : null}
       </Dialog>

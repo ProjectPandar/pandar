@@ -289,6 +289,7 @@ fn snapshot_event(
             active_nozzle: String::new(),
             chamber_light_on: None,
             cooling_system: None,
+            cameras: Vec::new(),
             printer_family: pandar_protocol::agent::v1::PrinterFamily::BambuLab as i32,
             device_features: None,
             connection_authoritative: false,

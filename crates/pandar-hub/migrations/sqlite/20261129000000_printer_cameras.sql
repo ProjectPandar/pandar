@@ -1,0 +1,1 @@
+ALTER TABLE printers ADD COLUMN cameras_json TEXT NOT NULL DEFAULT '[]';

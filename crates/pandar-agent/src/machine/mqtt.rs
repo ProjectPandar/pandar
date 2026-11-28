@@ -154,6 +154,7 @@ where
             .snapshot
             .ok_or_else(|| anyhow!("pushall response did not contain a valid printer snapshot"))?;
         snapshot.model = Some(firmware.model.clone());
+        snapshot.cameras = snapshot::bambu_cameras(Some(&firmware.model));
         snapshot.telemetry_authoritative = true;
         let materials = match interpreted.materials {
             Some(patch) => Some(MaterialRefreshResult {

@@ -150,6 +150,7 @@ async fn reassign_to_new_agent(
                 chamber_target_temperature_celsius: None,
                 chamber_light_on: None,
                 cooling_system: None,
+                cameras: Vec::new(),
                 nozzle_system: None,
                 connection_authoritative: false,
                 telemetry_authoritative: true,

@@ -4,9 +4,9 @@ use std::{
 };
 
 use pandar_core::{
-    BambuNozzleSystem, CommandRecord, DiagnosticCompatibility, PrinterCoolingSystem, PrinterFamily,
-    PrinterNozzleTemperature, TenantId,
-    compatibility::{compatibility_for_model, nozzle_rack_slot_count},
+    BambuNozzleSystem, CommandRecord, DiagnosticCompatibility, PrinterCamera, PrinterCoolingSystem,
+    PrinterFamily, PrinterNozzleTemperature, TenantId,
+    compatibility::{compatibility_for_printer, nozzle_rack_slot_count},
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, broadcast, watch};
@@ -61,6 +61,8 @@ pub struct PrinterEventPrinter {
     pub chamber_light_on: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cooling_system: Option<PrinterCoolingSystem>,
+    #[serde(default)]
+    pub cameras: Vec<PrinterCamera>,
     pub materials: Option<PrinterEventMaterials>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nozzle_system: Option<BambuNozzleSystem>,
@@ -139,7 +141,7 @@ pub fn printer_event_printer(
     let state_revision = printer.state_revision;
     let live_status = printer.live_status;
     let printer = printer.printer;
-    let compatibility = compatibility_for_model(printer.model.as_deref());
+    let compatibility = compatibility_for_printer(printer.printer_family, printer.model.as_deref());
     PrinterEventPrinter {
         id: printer.id,
         tenant_id: printer.tenant_id.to_string(),
@@ -160,6 +162,7 @@ pub fn printer_event_printer(
         chamber_target_temperature_celsius: printer.chamber_target_temperature_celsius,
         chamber_light_on: printer.chamber_light_on,
         cooling_system: printer.cooling_system,
+        cameras: printer.cameras,
         materials: materials.map(PrinterEventMaterials::from),
         nozzle_system: printer.bambu_nozzle_system,
         state_revision: Some(state_revision),

@@ -55,7 +55,10 @@ pub(in crate::repositories::commands) async fn enqueue_printer_operation_with_au
     validate_printer_operation(&operation)?;
     let printer = ownership::printer_for_tenant(database, tenant_id, printer_id).await?;
     ownership::verify_agent_owner(database, tenant_id, printer.agent_id).await?;
-    if !pandar_core::compatibility::live_controls_supported(printer.model.as_deref()) {
+    if !pandar_core::compatibility::live_controls_supported_for_printer(
+        printer.printer_family,
+        printer.model.as_deref(),
+    ) {
         return Err(RepositoryError::PrinterControlUnavailable);
     }
     let rack_slots = pandar_core::compatibility::nozzle_rack_slot_count(printer.model.as_deref());

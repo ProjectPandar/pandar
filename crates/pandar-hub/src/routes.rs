@@ -265,8 +265,20 @@ fn client_api_router(cors_allowed_origins: Vec<HeaderValue>) -> Router<AppState>
             post(printers::printer_control),
         )
         .route(
+            "/api/v1/tenants/{tenant_id}/printers/{printer_id}/cameras",
+            get(printers::list_printer_cameras),
+        )
+        .route(
+            "/api/v1/tenants/{tenant_id}/printers/{printer_id}/cameras/{camera_id}/touch",
+            post(printers::printer_camera_touch),
+        )
+        .route(
             "/api/v1/tenants/{tenant_id}/printers/{printer_id}/camera.mp4",
             get(printers::printer_camera_stream),
+        )
+        .route(
+            "/api/v1/tenants/{tenant_id}/printers/{printer_id}/camera.mjpeg",
+            get(printers::printer_camera_mjpeg_stream),
         )
         .route(
             "/api/v1/tenants/{tenant_id}/printers/{printer_id}/materials:refresh",

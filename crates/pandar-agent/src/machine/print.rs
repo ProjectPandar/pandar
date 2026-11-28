@@ -2,17 +2,17 @@ use anyhow::{Context, bail};
 use pandar_core::PrintCalibrationMode;
 
 use crate::machine::{
-    BambuMqttTransport, BambuPrinterEndpoint, MachineFileTransfer, MachineJsonPayload,
-    PrintProjectDispatchResult,
+    BambuPrinterEndpoint, MachineJsonPayload, PrintProjectDispatchResult,
     brtc::md5_upper,
     compatibility::{
         auto_bed_leveling_supported, auto_flow_calibration_supported, flow_calibration_supported,
         nozzle_offset_calibration_supported,
     },
-    file_transfer::PrintUploadPolicy,
+    file_transfer::{MachineFileTransfer, PrintUploadPolicy},
     mqtt::{
-        BAMBU_MQTT_QOS, BambuMqttCommand, BambuMqttTopics, ProjectFileAmsMapping2,
-        ProjectFileAmsMappingInfo, ProjectFileCommand, PublishedMqttCommand,
+        BAMBU_MQTT_QOS, BambuMqttCommand, BambuMqttTopics, BambuMqttTransport,
+        ProjectFileAmsMapping2, ProjectFileAmsMappingInfo, ProjectFileCommand,
+        PublishedMqttCommand,
     },
 };
 use pandar_protocol::agent::v1::{

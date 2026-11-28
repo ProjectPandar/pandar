@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -159,5 +159,104 @@ describe("PrinterInventory", () => {
     const lightForm = screen.getByRole("button", { name: "Light On" }).closest("form");
     expect(lightForm?.querySelector('input[name="action"]')).toHaveValue("set_chamber_light");
     expect(lightForm?.querySelector('input[name="light_on"]')).toHaveValue("false");
+  });
+
+  it("renders dynamic cameras from API, switches streams, and dispatches touch events", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      const user = userEvent.setup();
+      const multiCamPrinter: Printer = {
+        ...printer,
+        printer_family: "moonraker",
+        model: "Snapmaker U1",
+        cameras: [
+          {
+            id: "cam-case-uuid",
+            name: "case",
+            aspect_ratio: "16:9",
+            touch_supported: false,
+          },
+          {
+            id: "cam-gui-uuid",
+            name: "gui",
+            aspect_ratio: "480:320",
+            touch_supported: true,
+          },
+        ],
+      };
+
+      renderWithMessages(
+        <PrinterInventory
+          jobs={[]}
+          onOpenReprint={() => {}}
+          onSelectPrinter={() => {}}
+          printers={[multiCamPrinter]}
+          agents={[agent]}
+          nowMs={0}
+          selectedPrinterId={null}
+          selectedTenant={tenant}
+        />,
+      );
+
+      // Default first camera renders MP4 video with dynamic camera_id
+      const initialVideo = document.querySelector("video");
+      expect(initialVideo).toHaveAttribute(
+        "src",
+        "/api/tenants/tenant-1/printers/printer-1/camera.mp4?camera_id=cam-case-uuid",
+      );
+      expect(screen.getByRole("button", { name: "View camera (2)" })).toBeVisible();
+
+      // Switch to dynamic touch-capable camera
+      await user.click(screen.getByRole("tab", { name: "gui" }));
+      const touchImg = screen.getByRole("img", { name: "gui" });
+      expect(touchImg).toHaveAttribute(
+        "src",
+        "/api/tenants/tenant-1/printers/printer-1/camera.mjpeg?camera_id=cam-gui-uuid",
+      );
+
+      // Simulate pointer down & up inside the rendered 480:320 surface
+      const surface = screen.getByRole("application", { name: "gui" });
+      vi.spyOn(touchImg, "getBoundingClientRect").mockReturnValue({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 480,
+        bottom: 320,
+        width: 480,
+        height: 320,
+        toJSON: () => ({}),
+      });
+      fireEvent.pointerDown(surface, { button: 0, clientX: 240, clientY: 160, pointerId: 1 });
+      fireEvent.pointerUp(surface, { button: 0, clientX: 240, clientY: 160, pointerId: 1 });
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        "/api/tenants/tenant-1/printers/printer-1/cameras/cam-gui-uuid/touch",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ action: "down", x: 0.5, y: 0.5 }),
+        }),
+      );
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        2,
+        "/api/tenants/tenant-1/printers/printer-1/cameras/cam-gui-uuid/touch",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ action: "up", x: 0.5, y: 0.5 }),
+        }),
+      );
+
+      // Locking touch prevents dispatching further touch events
+      await user.click(screen.getByRole("button", { name: "Touch on" }));
+      expect(screen.getByRole("button", { name: "Enable touch" })).toBeVisible();
+      fireEvent.pointerDown(surface, { button: 0, clientX: 120, clientY: 80, pointerId: 2 });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

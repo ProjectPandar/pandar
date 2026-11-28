@@ -47,6 +47,7 @@ pub(in crate::repositories::tests) fn rich_snapshot(
         chamber_target_temperature_celsius: None,
         chamber_light_on: Some(true),
         cooling_system: None,
+        cameras: Vec::new(),
         nozzle_system: None,
         connection_authoritative: false,
         telemetry_authoritative: true,

@@ -18,6 +18,7 @@ struct TelemetryWriteMask {
     chamber_target_temperature: bool,
     chamber_light: bool,
     cooling_system: bool,
+    cameras: bool,
 }
 
 impl TelemetryWriteMask {
@@ -35,6 +36,7 @@ impl TelemetryWriteMask {
                 || snapshot.chamber_target_temperature_celsius.is_some(),
             chamber_light: authoritative || snapshot.chamber_light_on.is_some(),
             cooling_system: authoritative || snapshot.cooling_system.is_some(),
+            cameras: authoritative || !snapshot.cameras.is_empty(),
         }
     }
 }
@@ -66,6 +68,8 @@ pub(crate) async fn upsert_snapshot(
         .context("failed to serialize Bambu nozzle system")?;
     let nozzle_temperatures_json = serde_json::to_string(&snapshot.nozzle_temperatures)
         .context("failed to serialize nozzle temperatures")?;
+    let cameras_json =
+        serde_json::to_string(&snapshot.cameras).context("failed to serialize printer cameras")?;
     let telemetry_write = TelemetryWriteMask::from_snapshot(snapshot);
     let status = snapshot
         .status
@@ -114,6 +118,7 @@ pub(crate) async fn upsert_snapshot(
             printers::Column::ChamberTargetTemperatureCelsius,
             printers::Column::ChamberLightOn,
             printers::Column::CoolingSystemJson,
+            printers::Column::CamerasJson,
             printers::Column::BambuFunBits,
             printers::Column::BambuFunSessionId,
             printers::Column::BambuNozzleSystemJson,
@@ -143,6 +148,7 @@ pub(crate) async fn upsert_snapshot(
             Expr::val(snapshot.chamber_target_temperature_celsius.clone()),
             Expr::val(snapshot.chamber_light_on),
             Expr::val(cooling_system_json),
+            Expr::val(cameras_json),
             Expr::val(bambu_fun_bits),
             Expr::val(session_state.device_features_session_id.map(str::to_owned)),
             Expr::val(bambu_nozzle_system_json),
@@ -240,6 +246,10 @@ pub(crate) async fn upsert_snapshot(
                             telemetry_write.cooling_system,
                             printers::Column::CoolingSystemJson,
                         ),
+                    ),
+                    (
+                        printers::Column::CamerasJson,
+                        selected(telemetry_write.cameras, printers::Column::CamerasJson),
                     ),
                     (
                         printers::Column::BambuFunBits,

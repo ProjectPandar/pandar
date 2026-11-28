@@ -66,7 +66,7 @@ pub(super) async fn diagnose(
                 endpoint,
             ),
         });
-        checks.push(match resolve_camera(client).await {
+        checks.push(match resolve_camera(client, None).await {
             Ok(camera) => check(
                 "camera",
                 DiagnosticStatus::Ok,

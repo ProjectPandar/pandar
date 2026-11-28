@@ -10,6 +10,10 @@ export type HubProxyConfig = {
   path: string;
   // Declared query string appended to the upstream URL, e.g. "limit=20".
   query?: string;
+  // Allowlisted query parameters forwarded from the incoming request URL.
+  forwardQuery?: readonly string[];
+  // Path parameter names that accept arbitrary non-traversal identifiers (e.g. dynamic camera IDs).
+  freeformParams?: readonly string[];
   body?: "stream";
   // With body: "stream": forward the request's content-type or force JSON.
   contentType?: "forward" | "json";
@@ -17,12 +21,24 @@ export type HubProxyConfig = {
   contentTypeFallback?: string;
 };
 
+function isSafePathSegment(value: string): boolean {
+  const trimmed = value.trim();
+  return (
+    trimmed.length > 0 &&
+    trimmed.length <= 256 &&
+    trimmed !== "." &&
+    trimmed !== ".." &&
+    !/[/\\\0\r\n]/.test(trimmed)
+  );
+}
+
 export function hubProxy<P extends Record<string, string>>(
   config: HubProxyConfig,
 ): (request: Request, context: { params: Promise<P> }) => Promise<Response> {
   const templateParams = [...config.path.matchAll(/\{(\w+)\}/g)].map(
     (match) => match[1],
   );
+  const freeform = new Set(config.freeformParams ?? []);
 
   return async (request, context) => {
     if (config.method !== "GET") {
@@ -37,16 +53,37 @@ export function hubProxy<P extends Record<string, string>>(
     const encoded: Record<string, string> = {};
     for (const name of templateParams) {
       const value = params[name];
-      if (!value || !isApiId(value)) {
+      if (!value) {
         return invalidApiIdResponse();
       }
-      encoded[name] = apiIdSegment(value, name);
+      if (freeform.has(name)) {
+        if (!isSafePathSegment(value)) {
+          return invalidApiIdResponse();
+        }
+        encoded[name] = encodeURIComponent(value);
+      } else {
+        if (!isApiId(value)) {
+          return invalidApiIdResponse();
+        }
+        encoded[name] = apiIdSegment(value, name);
+      }
     }
     const path = config.path.replace(
       /\{(\w+)\}/g,
       (_, name: string) => encoded[name],
     );
-    const upstreamUrl = `${apiUrl}/api/v1/tenants/${apiIdSegment(params.tenantId, "tenant_id")}${path}${config.query ? `?${config.query}` : ""}`;
+    const search = new URLSearchParams(config.query ?? "");
+    if (config.forwardQuery?.length) {
+      const incoming = new URL(request.url).searchParams;
+      for (const key of config.forwardQuery) {
+        const value = incoming.get(key);
+        if (value !== null && value.trim().length > 0) {
+          search.set(key, value);
+        }
+      }
+    }
+    const queryString = search.toString();
+    const upstreamUrl = `${apiUrl}/api/v1/tenants/${apiIdSegment(params.tenantId, "tenant_id")}${path}${queryString ? `?${queryString}` : ""}`;
 
     const headers = new Headers(await apiHeaders());
     const init: RequestInit & { duplex?: "half" } = {

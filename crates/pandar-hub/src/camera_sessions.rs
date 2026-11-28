@@ -8,15 +8,15 @@ use std::{
 
 use axum::body::Bytes;
 use futures_util::Stream;
-use pandar_core::{AgentId, TenantId};
+use pandar_core::{AgentId, CameraTouchAction, TenantId};
 use tokio::sync::{Mutex, mpsc};
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::Status;
 use uuid::Uuid;
 
 use pandar_protocol::agent::v1::{
-    CameraStreamMode, CloseCameraStream, HubCameraCommand, HubCommand, OpenCameraStream,
-    hub_camera_command, hub_command,
+    CameraStreamMode, CameraTouchInput, CloseCameraStream, HubCameraCommand, HubCommand,
+    OpenCameraStream, hub_camera_command, hub_command,
 };
 
 mod capacity;
@@ -35,6 +35,7 @@ pub struct CameraSessionRegistry {
 struct CameraStreamHandle {
     agent_id: AgentId,
     serial_number: String,
+    camera_id: Option<String>,
     command_sender: mpsc::Sender<Result<HubCommand, Status>>,
     sender: mpsc::Sender<Result<Bytes, String>>,
 }
@@ -75,10 +76,11 @@ impl CameraSessionRegistry {
         serial_number: String,
         command_sender: mpsc::Sender<Result<HubCommand, Status>>,
     ) -> Result<CameraHttpStream, CameraOpenError> {
-        self.open_stream_with_mode(
+        self.open_stream_for_camera(
             tenant_id,
             agent_id,
             serial_number,
+            None,
             CameraStreamMode::FragmentedMp4,
             command_sender,
         )
@@ -93,6 +95,29 @@ impl CameraSessionRegistry {
         mode: CameraStreamMode,
         command_sender: mpsc::Sender<Result<HubCommand, Status>>,
     ) -> Result<CameraHttpStream, CameraOpenError> {
+        self.open_stream_for_camera(
+            tenant_id,
+            agent_id,
+            serial_number,
+            None,
+            mode,
+            command_sender,
+        )
+        .await
+    }
+
+    pub async fn open_stream_for_camera(
+        &self,
+        tenant_id: TenantId,
+        agent_id: AgentId,
+        serial_number: String,
+        camera_id: Option<String>,
+        mode: CameraStreamMode,
+        command_sender: mpsc::Sender<Result<HubCommand, Status>>,
+    ) -> Result<CameraHttpStream, CameraOpenError> {
+        let camera_id = camera_id
+            .map(|id| id.trim().to_owned())
+            .filter(|id| !id.is_empty());
         let capacity_permit = self.capacity.acquire(tenant_id)?;
         let stream_id = Uuid::new_v4().to_string();
         let (sender, receiver) = mpsc::channel(16);
@@ -101,7 +126,9 @@ impl CameraSessionRegistry {
             let replaced_stream_ids = streams
                 .iter()
                 .filter(|(_, handle)| {
-                    handle.agent_id == agent_id && handle.serial_number == serial_number
+                    handle.agent_id == agent_id
+                        && handle.serial_number == serial_number
+                        && handle.camera_id == camera_id
                 })
                 .map(|(stream_id, handle)| (stream_id.clone(), handle.command_sender.clone()))
                 .collect::<Vec<_>>();
@@ -115,6 +142,7 @@ impl CameraSessionRegistry {
                 CameraStreamHandle {
                     agent_id,
                     serial_number: serial_number.clone(),
+                    camera_id: camera_id.clone(),
                     command_sender: command_sender.clone(),
                     sender,
                 },
@@ -132,6 +160,7 @@ impl CameraSessionRegistry {
             command: Some(hub_camera_command::Command::Open(OpenCameraStream {
                 serial_number,
                 mode: mode as i32,
+                camera_id: camera_id.unwrap_or_default(),
             })),
         };
 
@@ -151,6 +180,31 @@ impl CameraSessionRegistry {
                 self.streams.lock().await.remove(&stream_id);
                 Err(CameraOpenError::ChannelFull)
             }
+        }
+    }
+
+    pub fn send_touch(
+        serial_number: String,
+        camera_id: String,
+        action: CameraTouchAction,
+        x: f64,
+        y: f64,
+        command_sender: &mpsc::Sender<Result<HubCommand, Status>>,
+    ) -> Result<(), CameraOpenError> {
+        let command = HubCameraCommand {
+            stream_id: String::new(),
+            command: Some(hub_camera_command::Command::Touch(CameraTouchInput {
+                serial_number,
+                camera_id,
+                action: pandar_protocol::proto_camera_touch_action(action) as i32,
+                x,
+                y,
+            })),
+        };
+        match command_sender.try_send(Ok(camera_control_command(command))) {
+            Ok(()) => Ok(()),
+            Err(mpsc::error::TrySendError::Closed(_)) => Err(CameraOpenError::ChannelClosed),
+            Err(mpsc::error::TrySendError::Full(_)) => Err(CameraOpenError::ChannelFull),
         }
     }
 

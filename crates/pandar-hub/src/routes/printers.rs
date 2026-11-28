@@ -39,7 +39,9 @@ pub(super) use update::update_printer;
 const DEFAULT_DISCOVERY_TIMEOUT_SECONDS: u32 = 5;
 const MIN_DISCOVERY_TIMEOUT_SECONDS: u32 = 1;
 const MAX_DISCOVERY_TIMEOUT_SECONDS: u32 = 15;
-pub(super) use camera::printer_camera_stream;
+pub(super) use camera::{
+    list_printer_cameras, printer_camera_mjpeg_stream, printer_camera_stream, printer_camera_touch,
+};
 
 #[derive(Debug, Deserialize)]
 pub(super) struct DiscoverPrintersRequest {

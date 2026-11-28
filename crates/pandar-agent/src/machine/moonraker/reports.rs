@@ -8,6 +8,7 @@ use tokio::{
 
 use super::{
     MoonrakerClient, MoonrakerEndpoint,
+    camera::discover_cameras,
     client::KlipperObjects,
     projection::{endpoint_snapshot, gcode_state, machine_snapshot, materials_json, print_report},
     status::{KlipperStatus, ObjectSelection, PrintStats},
@@ -18,11 +19,15 @@ use crate::{
     commands::{printer_materials_snapshot_event, printer_snapshot_event},
     machine::{MaterialRefreshResult, mqtt::print_job_report_event},
 };
+use pandar_core::PrinterCamera;
 use pandar_protocol::agent::v1::AgentEvent;
 
 /// Klipper pushes temperature diffs several times a second; the Hub only needs
 /// a periodic projection plus an immediate one on print-state transitions.
 const EMIT_INTERVAL: Duration = Duration::from_secs(3);
+/// Webcam configuration changes infrequently; re-check periodically rather than
+/// on every telemetry tick.
+const CAMERA_REFRESH_INTERVAL: Duration = Duration::from_secs(60);
 /// Idle Klipper printers still stream temperature updates, so a silent socket
 /// this long is treated as dead.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(60);
@@ -86,6 +91,7 @@ async fn forward_reports(
     let selection = ObjectSelection::from_available(
         &client.object_list().await.context("list Klipper objects")?,
     );
+    let mut cameras = discover_cameras(client).await.unwrap_or_default();
     let mut socket = connect(client).await?;
     identify(&mut socket, client, &config.agent_version).await?;
     let mut next_id = IDENTIFY_ID + 1;
@@ -98,14 +104,26 @@ async fn forward_reports(
     let mut last_materials = None;
     let mut estimate = PrintEstimate::default();
     let mut ticker = interval_at(Instant::now() + EMIT_INTERVAL, EMIT_INTERVAL);
+    let mut camera_ticker = interval_at(
+        Instant::now() + CAMERA_REFRESH_INTERVAL,
+        CAMERA_REFRESH_INTERVAL,
+    );
 
     loop {
         tokio::select! {
             _ = sender.closed() => return Ok(()),
+            _ = camera_ticker.tick() => {
+                if let Ok(refreshed) = discover_cameras(client).await
+                    && refreshed != cameras
+                {
+                    cameras = refreshed;
+                    dirty = true;
+                }
+            }
             _ = ticker.tick() => {
                 if subscribed && dirty {
                     estimate.refresh(client, endpoint, &status).await;
-                    emit(config, endpoint, &selection, &status, estimate.estimated_time_seconds, sender, &mut last_materials).await?;
+                    emit(config, endpoint, &selection, &status, &cameras, estimate.estimated_time_seconds, sender, &mut last_materials).await?;
                     dirty = false;
                 }
             }
@@ -158,7 +176,7 @@ async fn forward_reports(
                     if last_state != Some(state) {
                         last_state = Some(state);
                         estimate.refresh(client, endpoint, &status).await;
-                        emit(config, endpoint, &selection, &status, estimate.estimated_time_seconds, sender, &mut last_materials).await?;
+                        emit(config, endpoint, &selection, &status, &cameras, estimate.estimated_time_seconds, sender, &mut last_materials).await?;
                         dirty = false;
                     }
                 }
@@ -206,11 +224,13 @@ impl PrintEstimate {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn emit(
     config: &AgentConfig,
     endpoint: &MoonrakerEndpoint,
     selection: &ObjectSelection,
     status: &KlipperStatus,
+    cameras: &[PrinterCamera],
     estimated_time_seconds: Option<f64>,
     sender: &mpsc::Sender<AgentEvent>,
     last_materials: &mut Option<String>,
@@ -219,7 +239,7 @@ async fn emit(
     sender
         .send(printer_snapshot_event(
             config,
-            machine_snapshot(endpoint, selection, status),
+            machine_snapshot(endpoint, selection, status, cameras),
         ))
         .await
         .context("queue Moonraker printer snapshot")?;

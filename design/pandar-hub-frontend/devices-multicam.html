@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>设备 · 多摄像头与触摸（Snapmaker U1）</title>
+<link rel="stylesheet" href="pandar.css">
+<link rel="stylesheet" href="extra.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="page group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar">
+
+  <div class="group peer hidden text-sidebar-foreground md:block" data-state="expanded" data-collapsible="" data-variant="inset" data-side="left" data-slot="sidebar" data-dc-id="sidebar">
+    <div class="relative w-(--sidebar-width) bg-transparent" data-slot="sidebar-gap"></div>
+    <div class="sidebar-container fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) data-[side=left]:left-0 md:flex p-2" data-slot="sidebar-container" data-side="left">
+      <div class="flex size-full flex-col bg-sidebar" data-sidebar="sidebar" data-slot="sidebar-inner">
+
+        <div class="flex flex-col gap-2 p-2" data-slot="sidebar-header" data-sidebar="header">
+          <ul class="flex w-full min-w-0 flex-col gap-0" data-slot="sidebar-menu" data-sidebar="menu">
+            <li class="group/menu-item relative" data-slot="sidebar-menu-item" data-sidebar="menu-item">
+              <button type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="选择租户访问" class="peer/menu-button group/menu-button menu-button h-12 text-sm" data-dc-id="tenant-switcher">
+                <div class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"><i data-icon="building-2"></i></div>
+                <div class="grid min-w-0 flex-1 text-left text-sm leading-tight"><span class="truncate font-semibold">Acme 工坊</span><span class="truncate text-xs text-sidebar-foreground/70">租户访问</span></div>
+                <i data-icon="chevrons-up-down" class="ml-auto size-4 text-sidebar-foreground/70"></i>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div class="no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto" data-slot="sidebar-content" data-sidebar="content">
+          <nav aria-label="控制台" data-dc-id="nav">
+            <div class="relative flex w-full min-w-0 flex-col p-2" data-slot="sidebar-group" data-sidebar="group">
+              <div class="flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70" data-slot="sidebar-group-label" data-sidebar="group-label">控制台</div>
+              <ul class="flex w-full min-w-0 flex-col gap-0" data-slot="sidebar-menu" data-sidebar="menu">
+                <li class="group/menu-item relative"><a href="/devices" aria-current="page" data-active="true" class="peer/menu-button group/menu-button menu-button" data-dc-id="nav-devices"><i data-icon="monitor"></i><span>设备</span></a></li>
+                <li class="group/menu-item relative"><a href="/jobs" class="peer/menu-button group/menu-button menu-button" data-dc-id="nav-jobs"><i data-icon="clipboard-list"></i><span>任务</span></a></li>
+                <li class="group/menu-item relative"><a href="/agents" class="peer/menu-button group/menu-button menu-button" data-dc-id="nav-agents"><i data-icon="bot"></i><span>Agent</span></a></li>
+                <li class="group/menu-item relative"><a href="/users" class="peer/menu-button group/menu-button menu-button" data-dc-id="nav-users"><i data-icon="users"></i><span>用户</span></a></li>
+                <li class="group/menu-item relative">
+                  <button type="button" aria-expanded="false" aria-controls="settings-submenu" data-expanded="false" data-nav-toggle class="peer/menu-button group/menu-button menu-button" data-dc-id="nav-settings"><i data-icon="settings"></i><span class="truncate">设置</span><i data-icon="chevron-down" class="nav-chevron"></i></button>
+                  <ul id="settings-submenu" aria-label="设置分区" class="nav-submenu" hidden>
+                    <li><a href="/settings#workspace" class="nav-subitem"><i data-icon="building-2"></i><span>工作区</span></a></li>
+                    <li><a href="/settings#appearance" class="nav-subitem"><i data-icon="palette"></i><span>外观</span></a></li>
+                    <li><a href="/settings#access" class="nav-subitem"><i data-icon="key-round"></i><span>访问与安全</span></a></li>
+                    <li><a href="/settings#account" class="nav-subitem"><i data-icon="user-round"></i><span>账号</span></a></li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+
+        <div class="flex flex-col gap-2 p-2" data-slot="sidebar-footer" data-sidebar="footer" data-dc-id="sidebar-footer">
+          <ul class="flex w-full min-w-0 flex-col gap-0" data-slot="sidebar-menu" data-sidebar="menu">
+            <li class="group/menu-item relative"><a href="/sign-out" class="peer/menu-button group/menu-button menu-button" data-dc-id="logout"><i data-icon="log-out"></i><span>退出登录</span></a></li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm" data-slot="sidebar-inset">
+    <header class="sticky top-0 z-20 flex min-h-16 shrink-0 items-center border-b border-border bg-background/95 px-4 py-3 backdrop-blur" data-dc-id="topbar">
+      <div class="flex min-w-0 items-center gap-3">
+        <button type="button" class="btn btn-ghost btn-icon-sm -ml-1" aria-label="切换侧边栏"><i data-icon="panel-left"></i></button>
+        <div class="min-w-0">
+          <div class="text-xs font-medium text-muted-foreground">Pandar</div>
+          <h1 class="truncate text-lg font-semibold text-foreground">设备</h1>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4" id="main-content">
+      <div class="space-y-4">
+
+        <!-- 运维台：左列表 + 右详情（Snapmaker U1 多摄像头 + 交互式 GUI 触摸 + Cavity LED） -->
+        <div class="grid gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]" data-dc-id="console">
+
+          <section class="card" aria-label="打印机清单" data-dc-id="printer-list" id="printers">
+            <div class="section-header">
+              <div>
+                <h2 class="text-base font-semibold">打印机清单</h2>
+                <p class="mt-0.5 text-sm text-muted-foreground">5 台 · 4 台在线</p>
+              </div>
+              <div class="flex items-center gap-2 text-sm text-muted-foreground">
+                <button type="button" class="btn btn-primary"><i data-icon="plus"></i>连接打印机</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+              <input type="search" aria-label="搜索名称或序列号" placeholder="搜索名称或序列号" class="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground">
+              <select aria-label="按状态筛选" class="rounded-md border border-input bg-background px-2 py-1 text-sm text-foreground">
+                <option>全部状态</option><option>在线</option><option>需要关注</option>
+              </select>
+            </div>
+            <ul class="divide-y divide-border">
+              <li>
+                <button type="button" class="flex w-full items-center gap-3 bg-muted/60 px-4 py-3 text-left row-hover" data-dc-id="list-u1">
+                  <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><i data-icon="printer" class="size-5"></i></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-2"><span class="truncate text-sm font-medium text-foreground">Index U1</span><span class="badge badge-info"><i data-icon="status-info" class="h-3.5 w-3.5"></i>空闲</span></span>
+                    <span class="mt-1 block truncate text-xs text-muted-foreground">Snapmaker U1 · 2 路摄像头 · 车间 Agent</span>
+                  </span>
+                  <span class="shrink-0 text-right text-xs text-muted-foreground"><span class="block text-sm font-medium text-foreground">—</span>在线</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left row-hover" data-dc-id="list-p1s">
+                  <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><i data-icon="printer" class="size-5"></i></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-2"><span class="truncate text-sm font-medium text-foreground">P1S 车间-01</span><span class="badge badge-success"><i data-icon="status-success" class="h-3.5 w-3.5"></i>打印中</span></span>
+                    <span class="mt-1 block truncate text-xs text-muted-foreground">benchy.3mf · 车间 Agent</span>
+                  </span>
+                  <span class="shrink-0 text-right text-xs text-muted-foreground"><span class="block text-sm font-medium text-foreground">62%</span>剩余 1 小时 12 分钟</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left row-hover" data-dc-id="list-x1c">
+                  <span class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><i data-icon="printer" class="size-5"></i></span>
+                  <span class="min-w-0 flex-1">
+                    <span class="flex items-center gap-2"><span class="truncate text-sm font-medium text-foreground">X1C 车间-02</span><span class="badge badge-warning"><i data-icon="status-warning" class="h-3.5 w-3.5"></i>已暂停</span></span>
+                    <span class="mt-1 block truncate text-xs text-muted-foreground">camera_mount.3mf · 车间 Agent</span>
+                  </span>
+                  <span class="shrink-0 text-right text-xs text-muted-foreground"><span class="block text-sm font-medium text-foreground">35%</span>已暂停</span>
+                </button>
+              </li>
+            </ul>
+          </section>
+
+          <section class="flex min-w-0 flex-col gap-4" aria-label="Index U1" data-dc-id="printer-detail">
+            <div class="flex flex-wrap items-center justify-between gap-3" data-dc-id="detail-head">
+              <div class="flex min-w-0 items-center gap-3">
+                <span class="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"><i data-icon="printer" class="size-6"></i></span>
+                <div class="min-w-0">
+                  <h2 class="flex items-center gap-2 text-base font-semibold text-foreground"><span class="truncate">Index U1</span><span class="badge badge-info"><i data-icon="status-info" class="h-3.5 w-3.5"></i>空闲</span><span class="tag">Moonraker</span></h2>
+                  <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">Snapmaker U1 · <span class="font-mono">8110026101000146S3Z9</span> · 车间 Agent · <span class="inline-flex items-center gap-1"><i data-icon="clock" class="size-3.5"></i>在线</span></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2" data-dc-id="detail-actions">
+                <button type="submit" class="btn btn-outline btn-sm"><i data-icon="rotate-cw"></i>刷新耗材通道</button>
+                <button type="button" class="btn btn-outline btn-sm"><i data-icon="pencil"></i>编辑打印机</button>
+                <button type="button" class="btn btn-ghost btn-icon text-muted-foreground hover:text-foreground" aria-label="Index U1 的操作"><i data-icon="ellipsis-vertical"></i></button>
+              </div>
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-2">
+              <!-- 多摄像头 + 交互式 GUI 触摸 + 控制 -->
+              <div class="rounded-md border border-border bg-card p-4" data-dc-id="detail-camera" data-cam-widget>
+                <div class="mb-2 flex flex-wrap items-center justify-between gap-2" data-dc-id="camera-header">
+                  <!-- 动态摄像头列表（由 API printer.cameras 渲染；单摄像头时回退为“摄像头”标题） -->
+                  <div class="cam-tabs" role="tablist" aria-label="摄像头切换" data-dc-id="camera-switcher">
+                    <button type="button" role="tab" aria-selected="false" class="cam-tab" data-cam-tab="case" data-dc-id="cam-tab-case">
+                      <i data-icon="video"></i><span>case</span>
+                    </button>
+                    <button type="button" role="tab" aria-selected="true" class="cam-tab" data-cam-tab="gui" data-dc-id="cam-tab-gui">
+                      <i data-icon="hand"></i><span>gui</span>
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    <button type="button" class="cam-touch-pill" aria-pressed="true" data-cam-touch-toggle data-dc-id="camera-touch-toggle">
+                      <i data-icon="pointer"></i><span data-touch-label>触摸已开启</span>
+                    </button>
+                    <span class="inline-flex items-center gap-1"><i data-icon="wifi" class="size-3.5"></i>实时</span>
+                  </div>
+                </div>
+
+                <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black" data-dc-id="camera-viewport">
+                  <!-- 摄像头 1：case（普通 16:9 机舱摄像头，无触摸） -->
+                  <div class="cam-panel absolute inset-0" data-cam-panel="case" data-touch-supported="false" hidden>
+                    <svg class="absolute inset-0 size-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                      <defs>
+                        <linearGradient id="u1camg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e242d"/><stop offset="1" stop-color="#0b0e12"/></linearGradient>
+                        <radialGradient id="u1caml" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#64748b" stop-opacity="0.7"/><stop offset="1" stop-color="#0f172a" stop-opacity="0"/></radialGradient>
+                      </defs>
+                      <rect width="320" height="180" fill="url(#u1camg)"/><rect width="320" height="180" fill="url(#u1caml)"/>
+                      <rect x="46" y="18" width="228" height="142" rx="4" fill="none" stroke="#3b4553" stroke-width="2"/>
+                      <!-- 四头换刀架示意 -->
+                      <rect x="70" y="34" width="32" height="18" rx="2" fill="#475569"/><rect x="114" y="34" width="32" height="18" rx="2" fill="#475569"/>
+                      <rect x="158" y="34" width="32" height="18" rx="2" fill="#475569"/><rect x="202" y="34" width="32" height="18" rx="2" fill="#475569"/>
+                      <rect x="64" y="134" width="192" height="10" rx="2" fill="#334155"/>
+                      <text x="160" y="102" text-anchor="middle" fill="#94a3b8" font-size="11" font-family="ui-monospace, monospace">case · 1920×1080</text>
+                    </svg>
+                  </div>
+
+                  <!-- 摄像头 2：gui（480:320 触摸屏流，可直接点击/拖拽发送 touch 事件） -->
+                  <div class="cam-panel absolute inset-0" data-cam-panel="gui" data-touch-supported="true">
+                    <div class="cam-touch-stage">
+                      <div class="cam-touch-surface" data-cam-touch-surface data-touch-armed="true" data-dc-id="camera-touch-surface" role="application" aria-label="gui 触摸屏（点击或拖拽发送触摸事件）">
+                        <svg class="block size-full" viewBox="0 0 480 320" aria-hidden="true">
+                          <rect width="480" height="320" fill="#13161b"/>
+                          <!-- 顶栏 -->
+                          <rect x="0" y="0" width="480" height="40" fill="#1c2128"/>
+                          <text x="18" y="25" fill="#f1f5f9" font-size="14" font-weight="600" font-family="system-ui, sans-serif">Index U1</text>
+                          <circle cx="428" cy="20" r="5" fill="#22c55e"/>
+                          <text x="440" y="24" fill="#94a3b8" font-size="11" font-family="ui-monospace, monospace">WiFi</text>
+                          <!-- 温度卡片 -->
+                          <rect x="16" y="54" width="140" height="92" rx="10" fill="#1e2530" stroke="#2d3748"/>
+                          <text x="30" y="78" fill="#94a3b8" font-size="12" font-family="system-ui, sans-serif">T0 喷嘴</text>
+                          <text x="30" y="114" fill="#f8fafc" font-size="26" font-weight="700" font-family="system-ui, sans-serif">25°</text>
+                          <text x="30" y="134" fill="#64748b" font-size="11" font-family="system-ui, sans-serif">目标 0°C</text>
+
+                          <rect x="170" y="54" width="140" height="92" rx="10" fill="#1e2530" stroke="#2d3748"/>
+                          <text x="184" y="78" fill="#94a3b8" font-size="12" font-family="system-ui, sans-serif">热床</text>
+                          <text x="184" y="114" fill="#f8fafc" font-size="26" font-weight="700" font-family="system-ui, sans-serif">24°</text>
+                          <text x="184" y="134" fill="#64748b" font-size="11" font-family="system-ui, sans-serif">目标 0°C</text>
+
+                          <rect x="324" y="54" width="140" height="92" rx="10" fill="#1e2530" stroke="#2d3748"/>
+                          <text x="338" y="78" fill="#94a3b8" font-size="12" font-family="system-ui, sans-serif">腔体 LED</text>
+                          <text x="338" y="114" fill="#facc15" font-size="22" font-weight="700" font-family="system-ui, sans-serif">ON</text>
+                          <text x="338" y="134" fill="#64748b" font-size="11" font-family="system-ui, sans-serif">cavity_led</text>
+
+                          <!-- 底部触控按钮区（无进度遮挡，可直接点击） -->
+                          <rect x="16" y="164" width="140" height="64" rx="10" fill="#2563eb"/>
+                          <text x="86" y="202" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="600" font-family="system-ui, sans-serif">文件</text>
+
+                          <rect x="170" y="164" width="140" height="64" rx="10" fill="#252e3d" stroke="#334155"/>
+                          <text x="240" y="202" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="600" font-family="system-ui, sans-serif">控制</text>
+
+                          <rect x="324" y="164" width="140" height="64" rx="10" fill="#252e3d" stroke="#334155"/>
+                          <text x="394" y="202" text-anchor="middle" fill="#e2e8f0" font-size="15" font-weight="600" font-family="system-ui, sans-serif">耗材</text>
+
+                          <!-- 底部导航条 -->
+                          <rect x="0" y="256" width="480" height="64" fill="#181c22"/>
+                          <rect x="28" y="270" width="96" height="36" rx="8" fill="#273244"/>
+                          <text x="76" y="293" text-anchor="middle" fill="#f8fafc" font-size="13" font-family="system-ui, sans-serif">主页</text>
+                          <text x="196" y="293" text-anchor="middle" fill="#94a3b8" font-size="13" font-family="system-ui, sans-serif">校准</text>
+                          <text x="304" y="293" text-anchor="middle" fill="#94a3b8" font-size="13" font-family="system-ui, sans-serif">灯光</text>
+                          <text x="412" y="293" text-anchor="middle" fill="#94a3b8" font-size="13" font-family="system-ui, sans-serif">设置</text>
+                        </svg>
+                        <!-- 示例触摸反馈点（静态展示效果；画布中点击任意处还会生成实时波纹） -->
+                        <span aria-hidden="true" style="position:absolute;left:50%;top:61%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:9999px;border:2px solid rgba(251,113,133,0.85);background:rgba(251,113,133,0.16);pointer-events:none;"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 右上角浮层按钮（触摸屏时隐藏画中画，保留全屏） -->
+                  <div class="absolute right-3 top-3 flex gap-2" data-dc-id="camera-actions">
+                    <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="画中画" data-cam-pip hidden><i data-icon="picture-in-picture-2"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏"><i data-icon="maximize"></i></button>
+                  </div>
+                </div>
+
+                <!-- 触摸状态条（放在画面下方，不遮挡屏幕底部按钮） -->
+                <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground" data-dc-id="camera-touch-bar">
+                  <span class="truncate font-mono" data-cam-touch-status>480×320 · 点击或拖拽发送触摸事件</span>
+                  <span class="shrink-0 text-[11px]">低延迟流</span>
+                </div>
+
+                <div class="mt-4 space-y-2">
+                  <div class="text-xs font-medium text-muted-foreground">控制</div>
+                  <div aria-label="控制" class="grid grid-cols-2 gap-2" role="group" data-dc-id="detail-controls">
+                    <button type="button" disabled class="btn btn-destructive w-full rounded-md font-semibold disabled:bg-muted/60 disabled:text-muted-foreground"><i data-icon="square"></i>停止打印</button>
+                    <button type="submit" disabled class="btn btn-soft w-full rounded-md font-semibold disabled:bg-muted/60 disabled:text-muted-foreground" aria-label="暂停打印"><i data-icon="pause"></i>暂停打印</button>
+                    <button type="submit" class="btn btn-soft w-full rounded-md font-semibold disabled:bg-muted/60 disabled:text-muted-foreground" aria-pressed="true" aria-label="灯光 已开启" data-dc-id="control-light"><i data-icon="lightbulb"></i>灯光<span class="text-xs font-normal opacity-75"> 已开启</span></button>
+                    <button type="button" class="btn btn-ghost min-h-8 w-full gap-2 rounded-md bg-muted/50 px-3 py-2 hover:bg-muted" data-dc-id="control-camera-dialog"><i data-icon="video"></i>查看摄像头<span class="text-xs font-normal text-muted-foreground"> (2)</span></button>
+                  </div>
+                  <div class="space-y-2" data-dc-id="detail-speed">
+                    <div class="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+                      <span class="flex items-center gap-1"><i data-icon="gauge" class="size-3.5"></i>打印速度</span>
+                      <span class="font-semibold text-foreground">标准</span>
+                    </div>
+                    <div aria-label="打印速度" class="grid grid-cols-4 gap-1.5" role="group">
+                      <button type="submit" class="btn btn-outline btn-sm w-full px-1">静音</button>
+                      <button type="submit" class="btn btn-secondary btn-sm w-full px-1" aria-pressed="true">标准</button>
+                      <button type="submit" class="btn btn-outline btn-sm w-full px-1">运动</button>
+                      <button type="submit" class="btn btn-outline btn-sm w-full px-1">狂暴</button>
+                    </div>
+                  </div>
+                  <div class="mt-2">
+                    <button type="button" class="btn btn-soft w-full rounded-md font-semibold"><i data-icon="axis-3d"></i>移动轴</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 温度 + 冷却（Snapmaker U1 四喷嘴 + Cavity） -->
+              <div class="rounded-md border border-border bg-card p-4" data-dc-id="detail-telemetry">
+                <div class="grid grid-cols-2 gap-2 lg:grid-cols-4" data-dc-id="detail-temps">
+                  <button type="button" class="btn btn-ghost tile" aria-label="设定喷嘴温度"><i data-icon="thermometer" class="size-4 text-muted-foreground"></i><div class="mt-1 text-xs font-medium text-muted-foreground">喷嘴 · T0–T3</div><div class="text-sm font-semibold text-foreground">25.0°</div></button>
+                  <button type="button" class="btn btn-ghost tile" aria-label="设置热床温度"><i data-icon="thermometer" class="size-4 text-muted-foreground"></i><div class="mt-1 text-xs font-medium text-muted-foreground">热床</div><div class="text-sm font-semibold text-foreground">24.5°</div></button>
+                  <button type="button" class="btn btn-ghost tile" aria-label="设置仓温"><i data-icon="thermometer" class="size-4 text-muted-foreground"></i><div class="mt-1 text-xs font-medium text-muted-foreground">仓温</div><div class="text-sm font-semibold text-foreground">26.1°C</div></button>
+                  <button type="button" class="btn btn-ghost tile" aria-label="切换喷嘴"><i data-icon="arrow-left-right" class="size-4 text-muted-foreground"></i><div class="mt-1 text-xs font-medium text-muted-foreground">当前喷嘴</div><div class="text-sm font-semibold text-foreground">T0 (0.4)</div></button>
+                </div>
+
+                <section aria-label="冷却系统" class="mt-4 space-y-2" data-dc-id="detail-cooling">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs font-medium text-muted-foreground">冷却系统</div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                    <button type="button" class="btn btn-ghost fan-tile"><span class="flex items-start gap-1.5 text-xs font-medium text-muted-foreground"><i data-icon="fan" class="mt-0.5 size-3.5 shrink-0"></i><span>部件冷却风扇</span></span><span class="mt-1 block text-sm font-semibold text-foreground">0%</span><span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-background"><span class="block h-full rounded-full bg-sky-500" style="width:0%"></span></span></button>
+                    <button type="button" class="btn btn-ghost fan-tile"><span class="flex items-start gap-1.5 text-xs font-medium text-muted-foreground"><i data-icon="air-vent" class="mt-0.5 size-3.5 shrink-0 text-sky-500"></i><span>腔体风扇</span></span><span class="mt-1 block text-sm font-semibold text-foreground">30%</span><span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-background"><span class="block h-full rounded-full bg-sky-500" style="width:30%"></span></span></button>
+                    <div class="rounded-md bg-muted/50 px-3 py-2"><span class="flex items-start gap-1.5 text-xs font-medium text-muted-foreground"><i data-icon="fan" class="mt-0.5 size-3.5 shrink-0"></i><span>热端风扇</span></span><span class="mt-1 block text-sm font-semibold text-foreground">0%</span><span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-background"><span class="block h-full rounded-full bg-sky-500" style="width:0%"></span></span></div>
+                    <div class="rounded-md bg-muted/50 px-3 py-2"><span class="flex items-start gap-1.5 text-xs font-medium text-muted-foreground"><i data-icon="cpu" class="mt-0.5 size-3.5 shrink-0"></i><span>电源风扇</span></span><span class="mt-1 block text-sm font-semibold text-foreground">100%</span><span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-background"><span class="block h-full rounded-full bg-sky-500" style="width:100%"></span></span></div>
+                  </div>
+                </section>
+
+                <dl class="mt-4 grid gap-2 text-sm">
+                  <div class="flex items-center justify-between gap-3 border-b border-border py-1.5"><dt class="text-muted-foreground">型号</dt><dd class="text-xs font-medium text-foreground">Snapmaker U1</dd></div>
+                  <div class="flex items-center justify-between gap-3 border-b border-border py-1.5"><dt class="text-muted-foreground">实时控制</dt><dd class="flex items-center gap-2 text-xs font-medium text-muted-foreground"><span class="tag tag-success">可用</span><span class="font-mono">live_controls</span></dd></div>
+                  <div class="flex items-center justify-between gap-3 py-1.5"><dt class="text-muted-foreground">摄像头</dt><dd class="text-xs font-medium text-foreground">2 路（case, gui · 支持触摸）</dd></div>
+                </dl>
+              </div>
+            </div>
+          </section>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="camera-proto.js"></script>
+</body>
+</html>

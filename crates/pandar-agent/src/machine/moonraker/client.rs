@@ -1,6 +1,7 @@
 use std::{collections::BTreeMap, time::Duration};
 
 mod control;
+mod media;
 
 use anyhow::Context;
 
@@ -101,10 +102,18 @@ struct WebcamList {
     webcams: Vec<Webcam>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub(super) struct Webcam {
+    #[serde(default)]
+    pub(super) uid: String,
+    #[serde(default)]
+    pub(super) name: String,
     #[serde(default = "enabled_by_default")]
     pub(super) enabled: bool,
+    #[serde(default)]
+    pub(super) service: String,
+    #[serde(default)]
+    pub(super) aspect_ratio: String,
     #[serde(default)]
     pub(super) snapshot_url: String,
     #[serde(default)]
@@ -119,20 +128,6 @@ pub(super) struct FileMetadata {
 
 fn enabled_by_default() -> bool {
     true
-}
-
-async fn send_resource(builder: RequestBuilder) -> anyhow::Result<reqwest::Response> {
-    let response = builder.send().await.map_err(reqwest::Error::without_url)?;
-    let status = response.status();
-    if !status.is_success() {
-        return Err(MoonrakerHttpError {
-            what: "camera resource".to_owned(),
-            status,
-            body: String::new(),
-        }
-        .into());
-    }
-    Ok(response)
 }
 
 #[derive(Debug, Deserialize)]
@@ -330,35 +325,5 @@ impl MoonrakerClient {
             "file upload",
         )
         .await
-    }
-
-    /// Fetches a raw resource (camera snapshot) relative to the printer host.
-    pub(super) async fn get_bytes(&self, url: &str) -> anyhow::Result<Vec<u8>> {
-        let response = send_resource(self.get(url).timeout(REQUEST_TIMEOUT))
-            .await
-            .context("request Moonraker camera snapshot")?;
-        Ok(response
-            .bytes()
-            .await
-            .map_err(reqwest::Error::without_url)
-            .context("read Moonraker camera snapshot")?
-            .to_vec())
-    }
-
-    /// Opens a long-lived GET on a printer-relative resource such as an MJPEG
-    /// webcam stream. Without a total timeout, the response stays open for as
-    /// long as the camera session runs.
-    pub(super) async fn open_stream(&self, url: &str) -> anyhow::Result<reqwest::Response> {
-        send_resource(self.get(url))
-            .await
-            .context("open Moonraker camera stream")
-    }
-
-    fn get(&self, url: &str) -> RequestBuilder {
-        let builder = self.http.get(self.resolve_url(url));
-        match &self.api_key {
-            Some(key) => builder.header(API_KEY_HEADER, key),
-            None => builder,
-        }
     }
 }

@@ -1,6 +1,7 @@
 // Generated from contracts/hub-client.openapi.json. Do not edit.
 import type * as Core from "./hub-api-core";
 import type * as Printer from "./hub-api-printer";
+import type * as Camera from "./hub-api-camera";
 import type * as Job from "./hub-api-job";
 import type * as Admin from "./hub-api-admin";
 
@@ -45,6 +46,10 @@ export type HubSchemaMap = {
   Hms: Printer.Hms;
   PrinterPrint: Printer.PrinterPrint;
   PrinterFamily: Printer.PrinterFamily;
+  PrinterCamera: Camera.PrinterCamera;
+  PrinterCamerasResponse: Camera.PrinterCamerasResponse;
+  CameraTouchAction: Camera.CameraTouchAction;
+  CameraTouchRequest: Camera.CameraTouchRequest;
   Printer: Printer.Printer;
   PrinterList: Printer.PrinterList;
   ArtifactFilament: Job.ArtifactFilament;

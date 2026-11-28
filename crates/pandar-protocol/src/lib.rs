@@ -7,7 +7,8 @@ mod printers;
 
 pub use firmware::{core_module, core_upgrade_state, proto_module, proto_upgrade_state};
 pub use printers::{
-    core_device_features, proto_cooling_system, proto_device_features, proto_nozzle_system,
+    core_camera_touch_action, core_device_features, proto_camera, proto_camera_touch_action,
+    proto_cooling_system, proto_device_features, proto_nozzle_system,
 };
 
 pub mod agent {

@@ -12,7 +12,7 @@ use std::{net::SocketAddr, sync::Arc};
 use axum::{
     Json, Router,
     body::Body,
-    extract::{Multipart, Request, State},
+    extract::{Multipart, Query, Request, State},
     http::{StatusCode, header},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -26,7 +26,19 @@ use websocket::websocket;
 
 pub(super) const API_KEY: &str = "u1-moonraker-secret";
 pub(super) const CPU_SERIAL: &str = "a1b2c3d4e5f60718";
+pub(super) const CASE_CAMERA_UID: &str = "c2ecca39-7fdc-5d00-9b54-7d344941f3de";
+pub(super) const GUI_CAMERA_UID: &str = "33aee6e2-5542-5371-885b-0c4b92ee8c3e";
 pub(super) const JPEG_FRAME: &[u8] = &[0xff, 0xd8, 0x55, 0x31, 0xff, 0xd9];
+/// Minimal PNG header with IHDR advertising 480x320 dimensions, like Snapmaker `/screen/snapshot`.
+pub(super) const PNG_SCREEN_FRAME: &[u8] = &[
+    0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, // signature
+    0x00, 0x00, 0x00, 0x0d, // IHDR length
+    b'I', b'H', b'D', b'R', // IHDR type
+    0x00, 0x00, 0x01, 0xe0, // width = 480
+    0x00, 0x00, 0x01, 0x40, // height = 320
+    0x08, 0x02, 0x00, 0x00, 0x00, // 8-bit RGB
+    0x00, 0x00, 0x00, 0x00, // placeholder CRC
+];
 /// Described commands the U1 firmware exposes; `FILAMENT_DT_UPDATE` is registered
 /// without a description and is detected through the `filament_detect` object.
 const FILAMENT_COMMANDS: &[&str] = &["AUTO_FEEDING"];
@@ -43,6 +55,7 @@ struct FakeState {
     objects: Mutex<Map<String, Value>>,
     requests: Mutex<Vec<String>>,
     webcam_requests: Mutex<Vec<String>>,
+    touch_requests: Mutex<Vec<String>>,
     gcode_help: Vec<&'static str>,
     identified_with_api_key: Mutex<Option<bool>>,
     notifications: broadcast::Sender<String>,
@@ -67,6 +80,7 @@ impl FakeMoonraker {
             objects: Mutex::new(objects),
             requests: Mutex::new(Vec::new()),
             webcam_requests: Mutex::new(Vec::new()),
+            touch_requests: Mutex::new(Vec::new()),
             gcode_help: gcode_help.to_vec(),
             identified_with_api_key: Mutex::new(None),
             notifications,
@@ -76,6 +90,9 @@ impl FakeMoonraker {
             .route("/webcam/snapshot.jpg", get(snapshot))
             .route("/webcam/webrtc", get(webrtc))
             .route("/webcam/stream.mjpg", get(stream))
+            .route("/screen/", get(screen_page))
+            .route("/screen/snapshot", get(screen_snapshot))
+            .route("/screen/touch", post(screen_touch))
             .with_state(Arc::clone(&state));
         let nginx_listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let nginx_addr: SocketAddr = nginx_listener.local_addr().unwrap();
@@ -117,6 +134,11 @@ impl FakeMoonraker {
     /// Webcam resources fetched, in arrival order.
     pub(super) async fn webcam_requests(&self) -> Vec<String> {
         self.state.webcam_requests.lock().await.clone()
+    }
+
+    /// Touch events received by `/screen/touch`, in arrival order.
+    pub(super) async fn touch_requests(&self) -> Vec<String> {
+        self.state.touch_requests.lock().await.clone()
     }
 
     pub(super) async fn identified_with_api_key(&self) -> Option<bool> {
@@ -183,11 +205,26 @@ async fn printer_gcode_help(State(state): State<Arc<FakeState>>) -> Json<Value> 
 
 async fn webcams(State(state): State<Arc<FakeState>>) -> Json<Value> {
     let nginx_host = state.nginx_host.lock().await.clone();
-    result(json!({"webcams": [{
-        "name": "case", "enabled": true, "service": "webrtc-camerastreamer",
-        "stream_url": format!("http://{nginx_host}/webcam/webrtc"),
-        "snapshot_url": format!("http://{nginx_host}/webcam/snapshot.jpg")
-    }]}))
+    result(json!({"webcams": [
+        {
+            "uid": CASE_CAMERA_UID,
+            "name": "case",
+            "enabled": true,
+            "aspect_ratio": "16:9",
+            "service": "webrtc-camerastreamer",
+            "stream_url": format!("http://{nginx_host}/webcam/webrtc"),
+            "snapshot_url": format!("http://{nginx_host}/webcam/snapshot.jpg")
+        },
+        {
+            "uid": GUI_CAMERA_UID,
+            "name": "gui",
+            "enabled": true,
+            "aspect_ratio": "480:320",
+            "service": "iframe",
+            "stream_url": format!("http://{nginx_host}/screen/"),
+            "snapshot_url": format!("http://{nginx_host}/screen/snapshot")
+        }
+    ]}))
 }
 
 #[derive(Deserialize)]
@@ -220,6 +257,43 @@ async fn snapshot(State(state): State<Arc<FakeState>>) -> impl IntoResponse {
 async fn webrtc(State(state): State<Arc<FakeState>>) -> impl IntoResponse {
     state.record_webcam("webrtc").await;
     ([(header::CONTENT_TYPE, "text/html")], "<html>webrtc</html>")
+}
+
+async fn screen_page() -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/html")],
+        "<html><script>fetch('touch?a=' + action + '&x=' + x + '&y=' + y, { method: 'POST' })</script></html>",
+    )
+}
+
+async fn screen_snapshot(State(state): State<Arc<FakeState>>) -> impl IntoResponse {
+    state.record_webcam("screen_snapshot").await;
+    (
+        [
+            (header::CONTENT_TYPE, "image/png"),
+            (header::ETAG, "\"frame-1\""),
+        ],
+        PNG_SCREEN_FRAME,
+    )
+}
+
+#[derive(Deserialize)]
+struct TouchQuery {
+    a: String,
+    x: u32,
+    y: u32,
+}
+
+async fn screen_touch(
+    State(state): State<Arc<FakeState>>,
+    Query(query): Query<TouchQuery>,
+) -> StatusCode {
+    state
+        .touch_requests
+        .lock()
+        .await
+        .push(format!("a={} x={} y={}", query.a, query.x, query.y));
+    StatusCode::OK
 }
 
 /// Three multipart frames, then the stream ends like a camera restarting.

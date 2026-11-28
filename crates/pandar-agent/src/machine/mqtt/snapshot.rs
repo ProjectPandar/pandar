@@ -1,10 +1,11 @@
 use crate::machine::{
     BambuPrinterEndpoint, MachineNozzleTemperature, MachineSnapshot,
+    camera::supports_rtsp,
     mqtt::report::{DeviceFeatureObservations, SnapshotReport},
 };
 use pandar_core::{
-    BambuNozzleDevice, BambuNozzleHolder, BambuNozzleInfo, BambuNozzleSystem,
-    valid_physical_nozzle_id,
+    BambuNozzleDevice, BambuNozzleHolder, BambuNozzleInfo, BambuNozzleSystem, PrinterCamera,
+    compatibility::studio_local_camera_supported, valid_physical_nozzle_id,
 };
 
 mod cooling;
@@ -61,6 +62,7 @@ pub(super) fn project_snapshot(
         }),
         chamber_light_on: chamber_light_on_from_report(print),
         cooling_system: cooling::cooling_system_from_report(print),
+        cameras: bambu_cameras(endpoint.model.as_deref()),
         device_features: features.primary,
         device_features2: features.secondary,
         nozzle_system: nozzle_patch.and_then(|patch| {
@@ -71,6 +73,19 @@ pub(super) fn project_snapshot(
         }),
         telemetry_authoritative: false,
         printer_family: pandar_core::PrinterFamily::BambuLab,
+    }
+}
+
+pub(super) fn bambu_cameras(model: Option<&str>) -> Vec<PrinterCamera> {
+    if supports_rtsp(model) || studio_local_camera_supported(model) {
+        vec![PrinterCamera {
+            id: "main".to_owned(),
+            name: "Camera".to_owned(),
+            aspect_ratio: Some("16:9".to_owned()),
+            touch_supported: false,
+        }]
+    } else {
+        Vec::new()
     }
 }
 

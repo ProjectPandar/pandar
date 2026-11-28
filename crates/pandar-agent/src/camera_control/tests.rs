@@ -335,6 +335,7 @@ fn open_command(stream_id: &str) -> HubCameraCommand {
         command: Some(hub_camera_command::Command::Open(OpenCameraStream {
             serial_number: "SERIAL".into(),
             mode: CameraStreamMode::Mjpeg as i32,
+            camera_id: String::new(),
         })),
     }
 }

@@ -1,4 +1,5 @@
 // Generated from contracts/hub-client.openapi.json. Do not edit.
+import type { PrinterCamera } from "./hub-api-camera";
 
 export type Capability = "supported" | "unsupported" | "unknown";
 
@@ -209,6 +210,7 @@ export type Printer = {
   chamber_target_temperature_celsius?: string | null;
   chamber_light_on?: boolean | null;
   cooling_system?: CoolingSystem | null;
+  cameras?: Array<PrinterCamera>;
   materials: PrinterMaterials | null;
   nozzle_system?: NozzleSystem | null;
   state_revision?: number;

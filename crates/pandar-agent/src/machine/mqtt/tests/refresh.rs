@@ -30,6 +30,12 @@ async fn refresh_subscribes_publishes_and_maps_report() {
             chamber_target_temperature_celsius: None,
             chamber_light_on: None,
             cooling_system: None,
+            cameras: vec![pandar_core::PrinterCamera {
+                id: "main".to_string(),
+                name: "Camera".to_string(),
+                aspect_ratio: Some("16:9".to_string()),
+                touch_supported: false,
+            }],
             device_features: None,
             device_features2: None,
             nozzle_system: None,

@@ -284,9 +284,15 @@ pub(crate) fn take_jpeg_frame(buffer: &mut Vec<u8>) -> Option<Vec<u8>> {
 }
 
 pub(crate) fn mjpeg_part(frame: &[u8]) -> Vec<u8> {
+    multipart_frame_part("image/jpeg", frame)
+}
+
+pub(crate) fn multipart_frame_part(content_type: &str, frame: &[u8]) -> Vec<u8> {
     let mut part = Vec::with_capacity(frame.len() + 80);
     part.extend_from_slice(CAMERA_BOUNDARY);
-    part.extend_from_slice(b"Content-Type: image/jpeg\r\nContent-Length: ");
+    part.extend_from_slice(b"Content-Type: ");
+    part.extend_from_slice(content_type.as_bytes());
+    part.extend_from_slice(b"\r\nContent-Length: ");
     part.extend_from_slice(frame.len().to_string().as_bytes());
     part.extend_from_slice(b"\r\n\r\n");
     part.extend_from_slice(frame);

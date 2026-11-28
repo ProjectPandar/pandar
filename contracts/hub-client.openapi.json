@@ -19,6 +19,7 @@
     "typescriptGroups": [
       "core",
       "printer",
+      "camera",
       "job",
       "admin"
     ]
@@ -316,6 +317,98 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PrinterControlRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "externalJwt": []
+          },
+          {
+            "tenantToken": []
+          }
+        ],
+        "x-pandar-no-auth": "allowed"
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/printers/{printer_id}/cameras": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TenantId"
+        },
+        {
+          "$ref": "#/components/parameters/PrinterId"
+        }
+      ],
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Discovered cameras for the printer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrinterCamerasResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Hub API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "externalJwt": []
+          },
+          {
+            "tenantToken": []
+          }
+        ],
+        "x-pandar-no-auth": "allowed"
+      }
+    },
+    "/api/v1/tenants/{tenant_id}/printers/{printer_id}/cameras/{camera_id}/touch": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/TenantId"
+        },
+        {
+          "$ref": "#/components/parameters/PrinterId"
+        },
+        {
+          "$ref": "#/components/parameters/CameraId"
+        }
+      ],
+      "post": {
+        "responses": {
+          "204": {
+            "description": "Touch event dispatched"
+          },
+          "default": {
+            "description": "Hub API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CameraTouchRequest"
               }
             }
           }
@@ -1443,6 +1536,14 @@
       },
       "PrinterId": {
         "name": "printer_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "CameraId": {
+        "name": "camera_id",
         "in": "path",
         "required": true,
         "schema": {
@@ -2746,6 +2847,76 @@
         ],
         "x-typescript-group": "printer"
       },
+      "PrinterCamera": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "touch_supported"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "aspect_ratio": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "touch_supported": {
+            "type": "boolean"
+          }
+        },
+        "x-typescript-group": "camera"
+      },
+      "PrinterCamerasResponse": {
+        "type": "object",
+        "required": [
+          "cameras"
+        ],
+        "properties": {
+          "cameras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrinterCamera"
+            }
+          }
+        },
+        "x-typescript-group": "camera"
+      },
+      "CameraTouchAction": {
+        "type": "string",
+        "enum": [
+          "down",
+          "move",
+          "up"
+        ],
+        "x-typescript-group": "camera"
+      },
+      "CameraTouchRequest": {
+        "type": "object",
+        "required": [
+          "action",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/CameraTouchAction"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        },
+        "x-typescript-group": "camera"
+      },
       "Printer": {
         "type": "object",
         "required": [
@@ -2850,6 +3021,12 @@
                 "type": "null"
               }
             ]
+          },
+          "cameras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrinterCamera"
+            }
           },
           "materials": {
             "oneOf": [

@@ -5,5 +5,6 @@ export const dynamic = "force-dynamic";
 export const GET = hubProxy<{ tenantId: string; printerId: string }>({
   method: "GET",
   path: "/printers/{printerId}/camera.mp4",
+  forwardQuery: ["camera_id"],
   contentTypeFallback: "video/mp4",
 });

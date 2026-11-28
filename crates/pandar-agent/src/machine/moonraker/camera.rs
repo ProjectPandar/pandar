@@ -5,101 +5,23 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     process::{Child, Command},
     sync::mpsc,
-    time::{MissedTickBehavior, interval, timeout},
+    time::{MissedTickBehavior, interval},
 };
 
-use super::{
-    MoonrakerCameraSource, MoonrakerClient, client::Webcam, http_error::MoonrakerHttpError,
+mod discovery;
+pub(super) mod touch;
+
+use super::MoonrakerCameraSource;
+use crate::machine::camera::{
+    ffmpeg_executable, mjpeg_part, multipart_frame_part, take_jpeg_frame,
 };
-use crate::machine::camera::{ffmpeg_executable, mjpeg_part, take_jpeg_frame};
+#[cfg(test)]
+pub(super) use discovery::camera_client;
+pub(super) use discovery::{discover_cameras, resolve_camera, resolve_touch_target};
+use touch::is_png;
 
-const FRAME_INTERVAL: Duration = Duration::from_millis(200);
-const STREAM_PROBE_TIMEOUT: Duration = Duration::from_secs(5);
-
-pub(super) async fn resolve_camera(
-    client: &MoonrakerClient,
-) -> anyhow::Result<MoonrakerCameraSource> {
-    let webcam: Webcam = client
-        .webcams()
-        .await
-        .context("list Moonraker webcams")?
-        .into_iter()
-        .find(|webcam| webcam.enabled && !webcam.snapshot_url.trim().is_empty())
-        .context("no enabled Moonraker webcam with a snapshot URL is configured")?;
-    let snapshot_url = webcam.snapshot_url.trim().to_owned();
-    let client = camera_client(client, client.default_port_client(), &snapshot_url).await?;
-    let stream_url = mjpeg_stream_url(&client, &snapshot_url, webcam.stream_url.trim()).await;
-    Ok(MoonrakerCameraSource {
-        client,
-        snapshot_url,
-        stream_url,
-    })
-}
-
-/// The webcam's multipart MJPEG stream, or `None` when only snapshots exist.
-/// Moonraker's `stream_url` is whatever the webcam service advertises (camera-
-/// streamer publishes its WebRTC page there), so it is trusted only when it
-/// answers with a multipart response; otherwise the conventional MJPEG paths
-/// next to the snapshot URL are probed the same way.
-async fn mjpeg_stream_url(
-    client: &MoonrakerClient,
-    snapshot_url: &str,
-    advertised: &str,
-) -> Option<String> {
-    let mut candidates = Vec::new();
-    if !advertised.is_empty() {
-        candidates.push(advertised.to_owned());
-    }
-    if let Some((directory, _)) = snapshot_url.rsplit_once('/') {
-        candidates.push(format!("{directory}/stream.mjpg"));
-        candidates.push(format!("{directory}/stream"));
-        candidates.push(format!("{directory}/?action=stream"));
-    }
-    for candidate in candidates {
-        if serves_multipart(client, &candidate).await {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
-async fn serves_multipart(client: &MoonrakerClient, url: &str) -> bool {
-    let response = timeout(STREAM_PROBE_TIMEOUT, client.open_stream(url)).await;
-    matches!(
-        response,
-        Ok(Ok(response)) if response.headers().get(reqwest::header::CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .is_some_and(|content_type| content_type.starts_with("multipart/"))
-    )
-}
-
-/// Webcams are usually served by the Fluidd/Mainsail nginx on port 80 rather
-/// than by Moonraker's own port, so a snapshot the API port does not serve is
-/// fetched through `fallback` (the port-80 client) instead. A connection
-/// failure on the API port is propagated as is: the webcam list was just read
-/// from that port, so the failure is not about the camera location.
-pub(super) async fn camera_client(
-    client: &MoonrakerClient,
-    fallback: Option<MoonrakerClient>,
-    snapshot_url: &str,
-) -> anyhow::Result<MoonrakerClient> {
-    let Some(fallback) = fallback else {
-        return Ok(client.clone());
-    };
-    match client.get_bytes(snapshot_url).await {
-        Ok(_) => Ok(client.clone()),
-        Err(error) if error.is::<MoonrakerHttpError>() => {
-            fallback.get_bytes(snapshot_url).await.with_context(|| {
-                format!(
-                    "fetch Moonraker camera snapshot from {}",
-                    fallback.base_url()
-                )
-            })?;
-            Ok(fallback)
-        }
-        Err(error) => Err(error),
-    }
-}
+const SNAPSHOT_INTERVAL: Duration = Duration::from_millis(200);
+const INTERACTIVE_SNAPSHOT_INTERVAL: Duration = Duration::from_millis(100);
 
 impl MoonrakerCameraSource {
     pub async fn stream_mjpeg(self, sender: mpsc::Sender<Vec<u8>>) -> anyhow::Result<()> {
@@ -110,7 +32,7 @@ impl MoonrakerCameraSource {
     }
 
     /// Produces fragmented MP4 with ffmpeg: by reading the camera's own MJPEG
-    /// stream when it exposes one, otherwise by re-encoding polled snapshots.
+    /// stream when it exposes one, otherwise by re-encoding polled JPEG or PNG snapshots.
     pub async fn stream_fragmented_mp4(self, sender: mpsc::Sender<Vec<u8>>) -> anyhow::Result<()> {
         let Some(stream_url) = &self.stream_url else {
             return self.encode_snapshots(sender).await;
@@ -157,19 +79,50 @@ impl MoonrakerCameraSource {
     }
 
     async fn poll_snapshots(&self, sender: &mpsc::Sender<Vec<u8>>) -> anyhow::Result<()> {
-        let mut ticker = frame_ticker();
+        let mut ticker = frame_ticker(self.frame_interval());
+        let mut etag: Option<String> = None;
         loop {
             ticker.tick().await;
-            let frame = self.snapshot().await?;
-            if sender.send(mjpeg_part(&frame)).await.is_err() {
+            let response = self
+                .client
+                .get_snapshot(&self.snapshot_url, etag.as_deref())
+                .await
+                .context("fetch Moonraker camera snapshot")?;
+            if let Some(new_etag) = response.etag {
+                etag = Some(new_etag);
+            }
+            if response.not_modified || response.bytes.is_empty() {
+                continue;
+            }
+            let content_type = if is_png(&response.bytes) {
+                "image/png"
+            } else {
+                "image/jpeg"
+            };
+            if sender
+                .send(multipart_frame_part(content_type, &response.bytes))
+                .await
+                .is_err()
+            {
                 return Ok(());
             }
         }
     }
 
     async fn encode_snapshots(self, sender: mpsc::Sender<Vec<u8>>) -> anyhow::Result<()> {
+        let first = self
+            .client
+            .get_snapshot(&self.snapshot_url, None)
+            .await
+            .context("fetch initial Moonraker camera snapshot")?;
+        let input_format = if is_png(&first.bytes) {
+            "png_pipe"
+        } else {
+            "mjpeg"
+        };
+        let framerate = if self.interactive { "10" } else { "5" };
         let mut command = Command::new(ffmpeg_executable());
-        command.args(["-f", "mjpeg", "-framerate", "5", "-i", "pipe:0"]);
+        command.args(["-f", input_format, "-framerate", framerate, "-i", "pipe:0"]);
         encode_fragmented_mp4(&mut command);
         command.stdin(Stdio::piped());
         let mut process = spawn_ffmpeg(command)?;
@@ -177,13 +130,31 @@ impl MoonrakerCameraSource {
             .stdin
             .take()
             .context("ffmpeg stdin should be piped")?;
-        let feed = async {
-            let mut ticker = frame_ticker();
+        let interval_duration = self.frame_interval();
+        let feed = async move {
+            let mut etag = first.etag;
+            let mut last_frame = first.bytes;
+            stdin
+                .write_all(&last_frame)
+                .await
+                .context("write initial camera snapshot to ffmpeg")?;
+            let mut ticker = frame_ticker(interval_duration);
+            ticker.tick().await;
             loop {
                 ticker.tick().await;
-                let frame = self.snapshot().await?;
+                let response = self
+                    .client
+                    .get_snapshot(&self.snapshot_url, etag.as_deref())
+                    .await
+                    .context("fetch Moonraker camera snapshot")?;
+                if let Some(new_etag) = response.etag {
+                    etag = Some(new_etag);
+                }
+                if !response.not_modified && !response.bytes.is_empty() {
+                    last_frame = response.bytes;
+                }
                 stdin
-                    .write_all(&frame)
+                    .write_all(&last_frame)
                     .await
                     .context("write camera snapshot to ffmpeg")?;
             }
@@ -194,15 +165,15 @@ impl MoonrakerCameraSource {
         }
     }
 
-    async fn snapshot(&self) -> anyhow::Result<Vec<u8>> {
-        self.client
-            .get_bytes(&self.snapshot_url)
-            .await
-            .context("fetch Moonraker camera snapshot")
+    fn frame_interval(&self) -> Duration {
+        if self.interactive {
+            INTERACTIVE_SNAPSHOT_INTERVAL
+        } else {
+            SNAPSHOT_INTERVAL
+        }
     }
 }
 
-/// Spawns ffmpeg and forwards its output until the consumer stops reading.
 async fn forward_ffmpeg(command: Command, sender: mpsc::Sender<Vec<u8>>) -> anyhow::Result<()> {
     let process = spawn_ffmpeg(command)?;
     forward_ffmpeg_output(process, sender).await
@@ -244,15 +215,16 @@ fn spawn_ffmpeg(mut command: Command) -> anyhow::Result<Child> {
         .with_context(|| format!("spawn ffmpeg executable {}", ffmpeg_executable()))
 }
 
-fn frame_ticker() -> tokio::time::Interval {
-    let mut ticker = interval(FRAME_INTERVAL);
+fn frame_ticker(period: Duration) -> tokio::time::Interval {
+    let mut ticker = interval(period);
     ticker.set_missed_tick_behavior(MissedTickBehavior::Delay);
     ticker
 }
 
 fn encode_fragmented_mp4(command: &mut Command) {
     command
-        .args(["-an", "-c:v", "libx264", "-preset", "ultrafast"])
+        .args(["-an", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"])
+        .args(["-c:v", "libx264", "-preset", "ultrafast"])
         .args(["-tune", "zerolatency", "-pix_fmt", "yuv420p"])
         .args(["-g", "10", "-keyint_min", "10", "-sc_threshold", "0"])
         .args(["-movflags", "frag_keyframe+empty_moov+default_base_moof"])

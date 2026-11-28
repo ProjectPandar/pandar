@@ -39,6 +39,9 @@ pub(super) fn snapshot_summary(snapshot: &pandar_protocol::agent::v1::PrinterSna
         "fans": snapshot.cooling_system.as_ref().map(|cooling| cooling.fans.iter()
             .map(|fan| json!([fan_kind(fan.kind), fan.speed_percent]))
             .collect::<Vec<_>>()),
+        "cameras": snapshot.cameras.iter()
+            .map(|camera| json!([camera.id, camera.name, camera.aspect_ratio, camera.touch_supported]))
+            .collect::<Vec<_>>(),
     })
 }
 

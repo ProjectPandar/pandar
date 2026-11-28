@@ -16,7 +16,11 @@ use serde_json::{Value, json};
 use tokio::{sync::mpsc, time::timeout};
 
 use crate::machine::{BambuMachineGateway, CameraSource};
-use fake_moonraker::{API_KEY, CPU_SERIAL, FakeMoonraker, JPEG_FRAME};
+use fake_moonraker::{
+    API_KEY, CASE_CAMERA_UID, CPU_SERIAL, FakeMoonraker, GUI_CAMERA_UID, JPEG_FRAME,
+    PNG_SCREEN_FRAME,
+};
+use pandar_core::CameraTouchAction;
 use pandar_protocol::agent::v1::{
     DiagnosePrinter, PrinterFamily, StopOperation, agent_event, hub_command, printer_operation,
 };
@@ -100,12 +104,17 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
     let diagnosed = harness.result("diagnose").await;
     let diagnostic = serde_json::from_str::<Value>(&diagnosed.result_json).unwrap();
 
-    let camera = match harness.gateway.camera_source(SERIAL).await.unwrap() {
+    let case_camera = match harness
+        .gateway
+        .camera_source_for_camera(SERIAL, Some(CASE_CAMERA_UID))
+        .await
+        .unwrap()
+    {
         CameraSource::Moonraker(source) => source,
         CameraSource::Bambu(_) => panic!("U1 camera must resolve through Moonraker"),
     };
     let (frames, mut frame_receiver) = mpsc::channel(1);
-    let stream = tokio::spawn(camera.stream_mjpeg(frames));
+    let stream = tokio::spawn(case_camera.stream_mjpeg(frames));
     let frame = timeout(Duration::from_secs(5), frame_receiver.recv())
         .await
         .unwrap()
@@ -115,6 +124,51 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
         frame
             .windows(JPEG_FRAME.len())
             .any(|window| window == JPEG_FRAME)
+    );
+
+    let gui_camera = match harness
+        .gateway
+        .camera_source_for_camera(SERIAL, Some(GUI_CAMERA_UID))
+        .await
+        .unwrap()
+    {
+        CameraSource::Moonraker(source) => source,
+        CameraSource::Bambu(_) => panic!("U1 GUI camera must resolve through Moonraker"),
+    };
+    let (gui_frames, mut gui_frame_receiver) = mpsc::channel(1);
+    let gui_stream = tokio::spawn(gui_camera.stream_mjpeg(gui_frames));
+    let gui_frame = timeout(Duration::from_secs(5), gui_frame_receiver.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    gui_stream.abort();
+    assert!(
+        gui_frame
+            .windows(b"Content-Type: image/png".len())
+            .any(|window| window == b"Content-Type: image/png")
+    );
+    assert!(
+        gui_frame
+            .windows(PNG_SCREEN_FRAME.len())
+            .any(|window| window == PNG_SCREEN_FRAME)
+    );
+
+    harness
+        .gateway
+        .send_camera_touch(SERIAL, GUI_CAMERA_UID, CameraTouchAction::Down, 0.5, 0.5)
+        .await
+        .unwrap();
+    harness
+        .gateway
+        .send_camera_touch(SERIAL, GUI_CAMERA_UID, CameraTouchAction::Up, 0.5, 0.5)
+        .await
+        .unwrap();
+    assert!(
+        harness
+            .gateway
+            .send_camera_touch(SERIAL, CASE_CAMERA_UID, CameraTouchAction::Down, 0.5, 0.5)
+            .await
+            .is_err()
     );
 
     harness
@@ -160,7 +214,9 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
         },
         "camera": {
             "frame_bytes": frame.len(),
+            "gui_frame_bytes": gui_frame.len(),
             "webcam_requests": printer.webcam_requests().await,
+            "touch_requests": printer.touch_requests().await,
         },
         "stop": stopped.success,
         "cancelled_report": report_summary(&cancelled),
@@ -198,6 +254,10 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
                 "fans": [
                     ["hotend", 100], ["part_cooling", 100], ["chamber", 30],
                     ["hotend_second", 80], ["controller", 100],
+                ],
+                "cameras": [
+                    [CASE_CAMERA_UID, "case", "16:9", false],
+                    [GUI_CAMERA_UID, "gui", "480:320", true],
                 ],
             },
             "websocket_identified_with_api_key": true,
@@ -261,6 +321,10 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
                     ["hotend", 100], ["part_cooling", 0], ["chamber", 100],
                     ["hotend_second", 80], ["controller", 100],
                 ],
+                "cameras": [
+                    [CASE_CAMERA_UID, "case", "16:9", false],
+                    [GUI_CAMERA_UID, "gui", "480:320", true],
+                ],
             },
             "diagnose": {
                 "overall": "ok",
@@ -269,9 +333,19 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
                     ["klippy_state", "ok"], ["websocket", "ok"], ["camera", "ok"],
                 ],
             },
-            "camera": {"frame_bytes": 64, "webcam_requests": [
-                "snapshot", "webrtc", "stream", "snapshot", "webrtc", "stream", "stream",
-            ]},
+            "camera": {
+                "frame_bytes": 64,
+                "gui_frame_bytes": 91,
+                "webcam_requests": [
+                    "snapshot", "webrtc", "stream",
+                    "snapshot", "webrtc", "stream", "stream",
+                    "screen_snapshot", "screen_snapshot", "screen_snapshot",
+                ],
+                "touch_requests": [
+                    "a=down x=240 y=160",
+                    "a=up x=240 y=160",
+                ],
+            },
             "stop": true,
             "cancelled_report": {
                 "state": "IDLE", "job_id": JOB_ID, "percent": 25,

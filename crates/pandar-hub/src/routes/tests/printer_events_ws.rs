@@ -312,6 +312,7 @@ fn snapshot_event(tenant_id: TenantId, agent_id: AgentId) -> AgentEvent {
             chamber_target_temperature_celsius: "45".to_owned(),
             chamber_light_on: None,
             cooling_system: None,
+            cameras: Vec::new(),
             printer_family: pandar_protocol::agent::v1::PrinterFamily::BambuLab as i32,
             device_features: None,
             connection_authoritative: false,

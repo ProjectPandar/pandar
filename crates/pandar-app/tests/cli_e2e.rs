@@ -167,6 +167,7 @@ async fn pandar_cli_api_key_and_browser_login_e2e_flow() {
                 chamber_target_temperature_celsius: None,
                 chamber_light_on: Some(false),
                 cooling_system: None,
+                cameras: Vec::new(),
                 nozzle_system: None,
                 connection_authoritative: true,
                 telemetry_authoritative: false,

@@ -1,5 +1,5 @@
 use pandar_core::{
-    BambuDeviceFeatures, BambuNozzleSystem, PrinterCoolingSystem, PrinterFamily,
+    BambuDeviceFeatures, BambuNozzleSystem, PrinterCamera, PrinterCoolingSystem, PrinterFamily,
     PrinterNozzleTemperature,
 };
 
@@ -21,6 +21,7 @@ pub struct PrinterSnapshotUpsert {
     pub chamber_target_temperature_celsius: Option<String>,
     pub chamber_light_on: Option<bool>,
     pub cooling_system: Option<PrinterCoolingSystem>,
+    pub cameras: Vec<PrinterCamera>,
     pub nozzle_system: Option<BambuNozzleSystem>,
     pub connection_authoritative: bool,
     pub telemetry_authoritative: bool,

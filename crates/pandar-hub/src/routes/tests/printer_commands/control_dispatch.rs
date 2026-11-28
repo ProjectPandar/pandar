@@ -155,6 +155,63 @@ async fn printer_control_rejects_unknown_model_before_command_or_audit_insert() 
 }
 
 #[tokio::test]
+async fn moonraker_printer_with_vendor_model_allows_light_control() {
+    let state = state().await;
+    let app = router(state.clone());
+    let (tenant, agent, token) = tenant_and_agent(&state, app.clone()).await;
+    let tenant_id = TenantId::parse(&decode::<TenantResponse>(tenant).id).unwrap();
+    let agent_id = AgentId::parse(&decode::<AgentResponse>(agent).id).unwrap();
+    let printer = state
+        .printers()
+        .upsert_snapshot(
+            tenant_id,
+            agent_id,
+            crate::repositories::PrinterSnapshotUpsert {
+                printer_family: pandar_core::PrinterFamily::Moonraker,
+                serial_number: "8110026101000146S3Z9".to_owned(),
+                host: Some("10.1.61.14:7125".to_owned()),
+                access_code: None,
+                name: "Index U1".to_owned(),
+                model: Some("Snapmaker U1".to_owned()),
+                status: Some("IDLE".to_owned()),
+                observed_at: pandar_core::created_at_now(),
+                nozzle_temperatures: Vec::new(),
+                active_nozzle: None,
+                bed_temperature_celsius: None,
+                bed_target_temperature_celsius: None,
+                chamber_temperature_celsius: None,
+                chamber_target_temperature_celsius: None,
+                chamber_light_on: Some(false),
+                cooling_system: None,
+                cameras: Vec::new(),
+                nozzle_system: None,
+                connection_authoritative: true,
+                telemetry_authoritative: true,
+            },
+        )
+        .await
+        .unwrap();
+
+    let (status, body) = request_as(
+        app,
+        Method::POST,
+        &format!(
+            "/api/v1/tenants/{tenant_id}/printers/{}/controls",
+            printer.id
+        ),
+        printer_control_body(PrinterControlRequest::set_chamber_light(true)),
+        &token,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::OK);
+    let body = decode::<CommandResponse>(body);
+    assert_eq!(body.kind, "printer_operation");
+    let payload: PrinterOperationPayload = serde_json::from_str(&body.payload_json).unwrap();
+    assert_eq!(payload.operation.kind, "set_chamber_light");
+}
+
+#[tokio::test]
 async fn printer_control_wakes_owning_agent_not_sibling() {
     let state = state().await;
     let sibling = sibling_state(&state);

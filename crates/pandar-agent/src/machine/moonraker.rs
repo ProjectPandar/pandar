@@ -52,4 +52,5 @@ pub struct MoonrakerCameraSource {
     pub client: MoonrakerClient,
     pub snapshot_url: String,
     pub stream_url: Option<String>,
+    pub interactive: bool,
 }

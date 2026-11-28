@@ -379,6 +379,7 @@ data class PrinterDto(
     val chamberLightOn: Boolean? = null,
     @SerialName("cooling_system")
     val coolingSystem: CoolingSystemDto? = null,
+    val cameras: List<PrinterCameraDto>? = null,
     @Required
     val materials: PrinterMaterialsDto?,
     @SerialName("nozzle_system")

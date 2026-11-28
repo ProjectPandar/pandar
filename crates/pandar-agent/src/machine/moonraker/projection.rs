@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use pandar_core::{AmsUnitKind, PrinterCoolingFan, PrinterCoolingSystem};
+use pandar_core::{AmsUnitKind, PrinterCamera, PrinterCoolingFan, PrinterCoolingSystem};
 
 use super::{
     MoonrakerEndpoint,
@@ -60,6 +60,7 @@ pub(super) fn machine_snapshot(
     endpoint: &MoonrakerEndpoint,
     selection: &ObjectSelection,
     status: &KlipperStatus,
+    cameras: &[PrinterCamera],
 ) -> MachineSnapshot {
     let multi_tool = selection.extruders.len() > 1;
     let nozzle_temperatures = selection
@@ -138,6 +139,7 @@ pub(super) fn machine_snapshot(
                 })
                 .collect(),
         }),
+        cameras: cameras.to_vec(),
         device_features: None,
         device_features2: None,
         nozzle_system: None,
@@ -167,6 +169,7 @@ pub(super) fn endpoint_snapshot(
         chamber_target_temperature_celsius: None,
         chamber_light_on: None,
         cooling_system: None,
+        cameras: Vec::new(),
         device_features: None,
         device_features2: None,
         nozzle_system: None,

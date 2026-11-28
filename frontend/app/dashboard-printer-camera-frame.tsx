@@ -1,24 +1,37 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { MaximizeIcon, PictureInPicture2Icon, WifiIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { apiIdSegment } from './api-path'
+import {
+  CameraSwitcher,
+  CameraTouchSurface,
+  CameraTouchToggle,
+  CameraVideoElement,
+  useDefaultTouchArmed,
+  usePrinterCameras,
+} from './dashboard-printer-camera-view'
 import type { Printer } from './dashboard-types'
 import { formatLayers, formatRemaining } from './job-format'
 
 const INACTIVE_GCODE_STATES = new Set(['IDLE', 'FINISH', 'FAILED', 'OFFLINE'])
 
-/** Inline camera of the selected printer with the active print summarized over the video. */
+/** Inline camera of the selected printer with dynamic multi-camera switching and touch input. */
 export function PrinterCameraFrame({ printer }: { printer: Printer }) {
   const t = useTranslations('inventory')
   const tPrint = useTranslations('printMonitor')
   const tJob = useTranslations('jobFormat')
   const frameRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const { cameras, selectedCamera, selectCamera } = usePrinterCameras(printer)
+  const { armed, setArmed } = useDefaultTouchArmed(true)
+  const [touchStatus, setTouchStatus] = useState<string | null>(null)
+
+  const touchSupported = selectedCamera?.touch_supported === true
   const pictureInPictureSupported =
+    !touchSupported &&
     typeof document !== 'undefined' &&
     document.pictureInPictureEnabled &&
     typeof HTMLVideoElement !== 'undefined' &&
@@ -27,42 +40,74 @@ export function PrinterCameraFrame({ printer }: { printer: Printer }) {
   const print = printer.print
   const gcodeState = print?.gcode_state?.trim().toUpperCase() || null
   const activePrint = print && (!gcodeState || !INACTIVE_GCODE_STATES.has(gcodeState))
-  const task = activePrint
-    ? print.subtask_name?.trim() ||
-      print.gcode_file?.split(/[\\/]/).at(-1) ||
-      tPrint('unknownTask')
-    : null
+  const task =
+    !touchSupported && activePrint
+      ? print.subtask_name?.trim() ||
+        print.gcode_file?.split(/[\\/]/).at(-1) ||
+        tPrint('unknownTask')
+      : null
   const progress =
-    activePrint && print.progress_percent !== null
+    !touchSupported && activePrint && print.progress_percent !== null
       ? Math.min(100, Math.max(0, print.progress_percent))
       : null
-  const summaryParts = print && activePrint
-    ? [
-        progress !== null ? `${progress}%` : null,
-        formatLayers({ print }, tJob),
-        formatRemaining(print.remaining_time_minutes, tJob),
-      ].filter((part) => part !== null && !part.endsWith('-'))
-    : []
+  const summaryParts =
+    !touchSupported && print && activePrint
+      ? [
+          progress !== null ? `${progress}%` : null,
+          formatLayers({ print }, tJob),
+          formatRemaining(print.remaining_time_minutes, tJob),
+        ].filter((part) => part !== null && !part.endsWith('-'))
+      : []
+
+  const defaultTouchMessage = armed
+    ? selectedCamera?.aspect_ratio
+      ? `${selectedCamera.aspect_ratio.replace(':', '×')} · ${t('cameraTouchHint')}`
+      : t('cameraTouchHint')
+    : t('cameraTouchLockedHint')
 
   return (
     <>
-      <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-        <span>{t('cameraTitle')}</span>
-        <span className="inline-flex items-center gap-1">
-          <WifiIcon className="size-3.5" />
-          {t('cameraLive')}
-        </span>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
+        {cameras.length > 1 ? (
+          <CameraSwitcher
+            cameras={cameras}
+            onSelect={(id) => {
+              selectCamera(id)
+              setTouchStatus(null)
+            }}
+            selectedCamera={selectedCamera}
+          />
+        ) : (
+          <span>{t('cameraTitle')}</span>
+        )}
+        <div className="flex items-center gap-2">
+          {touchSupported ? (
+            <CameraTouchToggle
+              armed={armed}
+              onToggle={() => {
+                setArmed((current) => !current)
+                setTouchStatus(null)
+              }}
+            />
+          ) : null}
+          <span className="inline-flex items-center gap-1">
+            <WifiIcon className="size-3.5" />
+            {t('cameraLive')}
+          </span>
+        </div>
       </div>
+
       <div ref={frameRef} className="relative aspect-video w-full overflow-hidden rounded-md bg-black">
-        <video
-          ref={videoRef}
-          aria-label={t('cameraTitle')}
-          autoPlay
-          className="aspect-video w-full bg-black object-contain"
-          muted
-          playsInline
-          src={`/api/tenants/${apiIdSegment(printer.tenant_id, 'tenant_id')}/printers/${apiIdSegment(printer.id, 'printer_id')}/camera.mp4`}
-        />
+        {touchSupported && selectedCamera ? (
+          <CameraTouchSurface
+            armed={armed}
+            camera={selectedCamera}
+            onStatusChange={setTouchStatus}
+            printer={printer}
+          />
+        ) : (
+          <CameraVideoElement camera={selectedCamera} printer={printer} videoRef={videoRef} />
+        )}
         <div className="absolute right-3 top-3 flex gap-2">
           {pictureInPictureSupported ? (
             <Button
@@ -112,6 +157,13 @@ export function PrinterCameraFrame({ printer }: { printer: Printer }) {
           </div>
         ) : null}
       </div>
+
+      {touchSupported ? (
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span className="truncate font-mono">{touchStatus ?? defaultTouchMessage}</span>
+          <span className="shrink-0 text-[11px]">{t('cameraTouchLowLatency')}</span>
+        </div>
+      ) : null}
     </>
   )
 }

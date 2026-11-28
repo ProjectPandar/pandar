@@ -1,5 +1,5 @@
 use anyhow::Context;
-use pandar_core::{AgentId, TenantId};
+use pandar_core::{AgentId, PrinterFamily, TenantId};
 use sea_orm::{ColumnTrait, ConnectionTrait, EntityTrait, QueryFilter};
 
 use crate::db::ConnectionDialectExt;
@@ -13,6 +13,7 @@ pub struct CommandPrinter {
     pub id: String,
     pub agent_id: AgentId,
     pub serial_number: String,
+    pub printer_family: PrinterFamily,
     pub model: Option<String>,
 }
 
@@ -89,6 +90,13 @@ pub async fn printer_for_tenant(
         .context("failed to load command printer")?
         .ok_or(RepositoryError::MissingPrinter)?;
 
+    let printer_family = PrinterFamily::parse(&printer.printer_family).ok_or_else(|| {
+        RepositoryError::Database(anyhow::anyhow!(
+            "printer {} has unknown family {}",
+            printer.id,
+            printer.printer_family
+        ))
+    })?;
     Ok(CommandPrinter {
         id: printer.id,
         agent_id: AgentId::parse(&printer.agent_id).map_err(|err| {
@@ -97,6 +105,7 @@ pub async fn printer_for_tenant(
             )
         })?,
         serial_number: printer.serial_number,
+        printer_family,
         model: printer.model,
     })
 }
@@ -120,6 +129,13 @@ where
         .context("failed to lock command printer ownership")?
         .ok_or(RepositoryError::PrinterControlUnavailable)?;
 
+    let printer_family = PrinterFamily::parse(&printer.printer_family).ok_or_else(|| {
+        RepositoryError::Database(anyhow::anyhow!(
+            "printer {} has unknown family {}",
+            printer.id,
+            printer.printer_family
+        ))
+    })?;
     Ok(CommandPrinter {
         id: printer.id,
         agent_id: AgentId::parse(&printer.agent_id).map_err(|err| {
@@ -128,6 +144,7 @@ where
             )
         })?,
         serial_number: printer.serial_number,
+        printer_family,
         model: printer.model,
     })
 }

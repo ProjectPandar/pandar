@@ -8,7 +8,23 @@
       "id": "devices",
       "title": "设备 · 运维台",
       "file": "devices.html",
-      "width": 1440
+      "width": 1440,
+      "group": "devices"
+    },
+    {
+      "id": "devices-multicam",
+      "title": "设备 · 多摄像头与触摸（Snapmaker U1）",
+      "file": "devices-multicam.html",
+      "width": 1440,
+      "group": "devices"
+    },
+    {
+      "id": "camera-dialog",
+      "title": "查看摄像头 · 多摄像头与触摸弹窗",
+      "file": "camera-dialog.html",
+      "width": 1440,
+      "height": 820,
+      "group": "devices"
     },
     {
       "id": "jobs",
@@ -78,6 +94,14 @@
       "id": "m-printer",
       "title": "打印机详情 · 移动端",
       "file": "m-printer.html",
+      "width": 390,
+      "height": 1600,
+      "group": "mobile"
+    },
+    {
+      "id": "m-printer-multicam",
+      "title": "打印机详情 · 多摄像头与触摸 · 移动端",
+      "file": "m-printer-multicam.html",
       "width": 390,
       "height": 1600,
       "group": "mobile"

@@ -78,10 +78,19 @@ async fn create_web_print_error_sent_with_audit(
         printer_job_id: printer.print_job_id.clone().unwrap_or_default(),
         sequence_id: 0,
     };
+    let printer_family =
+        pandar_core::PrinterFamily::parse(&printer.printer_family).ok_or_else(|| {
+            RepositoryError::Database(anyhow::anyhow!(
+                "printer {} has unknown family {}",
+                printer.id,
+                printer.printer_family
+            ))
+        })?;
     let command_printer = ownership::CommandPrinter {
         id: printer.id.clone(),
         agent_id: input.expected_agent_id,
         serial_number: printer.serial_number.clone(),
+        printer_family,
         model: printer.model.clone(),
     };
     let command_id = persist_printer_operation_tx(

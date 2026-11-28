@@ -21,6 +21,7 @@ use pandar_protocol::agent::v1::{
 mod close;
 #[cfg(test)]
 mod tests;
+mod touch;
 
 use close::{report_reverse_camera_closed, spawn_reverse_camera_closed};
 
@@ -119,7 +120,12 @@ where
             stop_camera_task(streams, &command.stream_id).await?;
             let stream_id = command.stream_id.clone();
             let mode = CameraStreamMode::try_from(open.mode).unwrap_or(CameraStreamMode::Mjpeg);
-            let task = match gateway.camera_source(&open.serial_number).await {
+            let camera_id = open.camera_id.trim();
+            let camera_id = (!camera_id.is_empty()).then_some(camera_id);
+            let task = match gateway
+                .camera_source_for_camera(&open.serial_number, camera_id)
+                .await
+            {
                 Ok(source) => {
                     spawn_reverse_camera_stream(config.clone(), stream_id.clone(), source, mode)
                 }
@@ -132,6 +138,9 @@ where
         }
         Some(hub_camera_command::Command::Close(_)) => {
             stop_camera_task(streams, &command.stream_id).await?;
+        }
+        Some(hub_camera_command::Command::Touch(touch)) => {
+            touch::handle_camera_touch(gateway, touch).await;
         }
         None => {}
     }

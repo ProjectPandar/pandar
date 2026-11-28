@@ -1,13 +1,16 @@
 use std::{collections::HashMap, sync::Mutex as StdMutex};
 
 use anyhow::Context;
-use pandar_core::PrinterOperation;
+use pandar_core::{CameraTouchAction, PrinterCamera, PrinterOperation};
 use pandar_protocol::agent::v1::{AgentEvent, PrintProjectFile};
 use tokio::{sync::mpsc, task::JoinHandle};
 
 use super::{
     MoonrakerCameraSource, MoonrakerClient, MoonrakerEndpoint, MoonrakerLinkRequest,
-    camera::resolve_camera,
+    camera::{
+        discover_cameras, resolve_camera, resolve_touch_target,
+        touch::{TouchTarget, send_touch_event},
+    },
     diagnostics::diagnose,
     identity::resolve_printer,
     operations::operate,
@@ -36,6 +39,7 @@ pub struct MoonrakerRuntime {
     config: AgentConfig,
     printers: tokio::sync::Mutex<HashMap<String, LinkedPrinter>>,
     report_tasks: tokio::sync::Mutex<HashMap<String, JoinHandle<()>>>,
+    touch_targets: tokio::sync::Mutex<HashMap<(String, String), TouchTarget>>,
     api_keys: StdMutex<Vec<String>>,
 }
 
@@ -56,6 +60,7 @@ impl MoonrakerRuntime {
             config,
             printers: tokio::sync::Mutex::new(printers),
             report_tasks: tokio::sync::Mutex::new(HashMap::new()),
+            touch_targets: tokio::sync::Mutex::new(HashMap::new()),
             api_keys: StdMutex::new(api_keys),
         }
     }
@@ -109,7 +114,13 @@ impl MoonrakerRuntime {
     ) -> anyhow::Result<MachineSnapshot> {
         let resolved = resolve_printer(&request).await?;
         let status = query_status(&resolved.client, &resolved.selection).await?;
-        let snapshot = machine_snapshot(&resolved.endpoint, &resolved.selection, &status);
+        let cameras = discover_cameras_best_effort(
+            &resolved.client,
+            &resolved.endpoint.serial,
+            &self.api_keys,
+        )
+        .await;
+        let snapshot = machine_snapshot(&resolved.endpoint, &resolved.selection, &status, &cameras);
         sender
             .send(authoritative_printer_snapshot_event(
                 &self.config,
@@ -124,6 +135,10 @@ impl MoonrakerRuntime {
             endpoint: resolved.endpoint,
             client: resolved.client,
         };
+        self.touch_targets
+            .lock()
+            .await
+            .retain(|(serial, _), _| serial != &printer.endpoint.serial);
         self.printers
             .lock()
             .await
@@ -161,12 +176,18 @@ impl MoonrakerRuntime {
             let result = async {
                 let selection = selection(&printer.client).await?;
                 let status = query_status(&printer.client, &selection).await?;
-                anyhow::Ok((selection, status))
+                let cameras = discover_cameras_best_effort(
+                    &printer.client,
+                    &printer.endpoint.serial,
+                    &self.api_keys,
+                )
+                .await;
+                anyhow::Ok((selection, status, cameras))
             }
             .await;
             results.push(match result {
-                Ok((selection, status)) => PrinterRefreshResult {
-                    snapshot: machine_snapshot(&printer.endpoint, &selection, &status),
+                Ok((selection, status, cameras)) => PrinterRefreshResult {
+                    snapshot: machine_snapshot(&printer.endpoint, &selection, &status, &cameras),
                     materials: materials_json(&selection, &status, &pandar_core::created_at_now())
                         .map(|printer_materials_json| MaterialRefreshResult {
                             serial: printer.endpoint.serial.clone(),
@@ -229,9 +250,35 @@ impl MoonrakerRuntime {
         Ok(PrinterOperationDispatchResult::dispatched())
     }
 
-    pub async fn camera(&self, serial: &str) -> anyhow::Result<MoonrakerCameraSource> {
+    pub async fn camera(
+        &self,
+        serial: &str,
+        camera_id: Option<&str>,
+    ) -> anyhow::Result<MoonrakerCameraSource> {
         let printer = self.printer(serial).await?;
-        resolve_camera(&printer.client).await
+        resolve_camera(&printer.client, camera_id).await
+    }
+
+    pub async fn send_camera_touch(
+        &self,
+        serial: &str,
+        camera_id: &str,
+        action: CameraTouchAction,
+        x: f64,
+        y: f64,
+    ) -> anyhow::Result<()> {
+        let key = (serial.to_owned(), camera_id.to_owned());
+        let cached = self.touch_targets.lock().await.get(&key).cloned();
+        let target = match cached {
+            Some(target) => target,
+            None => {
+                let printer = self.printer(serial).await?;
+                let target = resolve_touch_target(&printer.client, camera_id).await?;
+                self.touch_targets.lock().await.insert(key, target.clone());
+                target
+            }
+        };
+        send_touch_event(&target, action, x, y).await
     }
 
     async fn printer(&self, serial: &str) -> anyhow::Result<LinkedPrinter> {
@@ -253,6 +300,32 @@ impl MoonrakerRuntime {
         ));
         if let Some(previous) = self.report_tasks.lock().await.insert(serial, task) {
             previous.abort();
+        }
+    }
+}
+
+async fn discover_cameras_best_effort(
+    client: &MoonrakerClient,
+    serial: &str,
+    api_keys: &StdMutex<Vec<String>>,
+) -> Vec<PrinterCamera> {
+    match discover_cameras(client).await {
+        Ok(cameras) => cameras,
+        Err(error) => {
+            let redacted = api_keys
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|key| !key.is_empty())
+                .fold(format!("{error:#}"), |message, key| {
+                    message.replace(key.as_str(), "[REDACTED_API_KEY]")
+                });
+            tracing::debug!(
+                serial,
+                error = %redacted,
+                "Moonraker webcam discovery failed; continuing without cameras"
+            );
+            Vec::new()
         }
     }
 }

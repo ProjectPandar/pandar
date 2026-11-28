@@ -175,16 +175,41 @@ impl BambuMachineGateway for RuntimeBambuMachineGateway {
     }
 
     async fn camera_source(&self, serial_number: &str) -> anyhow::Result<CameraSource> {
+        self.camera_source_for_camera(serial_number, None).await
+    }
+
+    async fn camera_source_for_camera(
+        &self,
+        serial_number: &str,
+        camera_id: Option<&str>,
+    ) -> anyhow::Result<CameraSource> {
         if self.moonraker.contains(serial_number).await {
             return self
                 .moonraker
-                .camera(serial_number)
+                .camera(serial_number, camera_id)
                 .await
                 .map(CameraSource::Moonraker);
         }
         self.camera_endpoint(serial_number)
             .await
             .map(CameraSource::Bambu)
+    }
+
+    async fn send_camera_touch(
+        &self,
+        serial_number: &str,
+        camera_id: &str,
+        action: pandar_core::CameraTouchAction,
+        x: f64,
+        y: f64,
+    ) -> anyhow::Result<()> {
+        if self.moonraker.contains(serial_number).await {
+            return self
+                .moonraker
+                .send_camera_touch(serial_number, camera_id, action, x, y)
+                .await;
+        }
+        anyhow::bail!("camera touch is not supported for printer {serial_number}")
     }
 
     async fn link_moonraker_printer(
