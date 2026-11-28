@@ -299,60 +299,23 @@ fun SettingsScreen(
     }
 
     if (showRenameDialog) {
-        var nameInput by remember(workspaceName) { mutableStateOf(workspaceName) }
-        AlertDialog(
-            onDismissRequest = { showRenameDialog = false },
-            icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-            title = { Text("重命名工作空间") },
-            shape = RoundedCornerShape(28.dp),
-            text = {
-                LabeledTextField(
-                    label = "工作空间名称",
-                    value = nameInput,
-                    onChange = { nameInput = it },
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showRenameDialog = false
-                        onRenameWorkspace(nameInput)
-                    },
-                    enabled = nameInput.isNotBlank(),
-                ) { Text("保存") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRenameDialog = false }) { Text("取消") }
+        RenameWorkspaceDialog(
+            initialName = workspaceName,
+            onDismiss = { showRenameDialog = false },
+            onSave = { newName ->
+                showRenameDialog = false
+                onRenameWorkspace(newName)
             },
         )
     }
 
     if (showHubDialog) {
-        var urlInput by remember(state.snapshot.hubBaseUrl) { mutableStateOf(state.snapshot.hubBaseUrl.orEmpty()) }
-        AlertDialog(
-            onDismissRequest = { showHubDialog = false },
-            icon = { Icon(Icons.Default.Cloud, contentDescription = null) },
-            title = { Text("修改 Hub 地址") },
-            shape = RoundedCornerShape(28.dp),
-            text = {
-                LabeledTextField(
-                    label = "Hub URL",
-                    value = urlInput,
-                    onChange = { urlInput = it },
-                    placeholder = "https://pandar.example.com",
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showHubDialog = false
-                        onUpdateHubUrl(urlInput)
-                    },
-                    enabled = urlInput.isNotBlank(),
-                ) { Text("保存") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showHubDialog = false }) { Text("取消") }
+        EditHubUrlDialog(
+            initialUrl = state.snapshot.hubBaseUrl.orEmpty(),
+            onDismiss = { showHubDialog = false },
+            onSave = { newUrl ->
+                showHubDialog = false
+                onUpdateHubUrl(newUrl)
             },
         )
     }
@@ -370,33 +333,5 @@ fun SettingsScreen(
             },
             onDismiss = { showSignOutConfirm = false },
         )
-    }
-}
-
-@Composable
-private fun SettingsNavRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

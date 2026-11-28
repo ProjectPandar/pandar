@@ -245,52 +245,13 @@ fun AgentsScreen(
                         SectionSubheader(title = "局域网发现的设备 (${state.discoveredPrinters.size})")
                     }
                     item(key = "discovered-card") {
-                        TonalCard(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            contentPadding = 0.dp,
-                        ) {
-                            state.discoveredPrinters.forEachIndexed { idx, device ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = device.name ?: device.model ?: device.host,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = listOfNotNull(
-                                                device.host,
-                                                device.serialNumber,
-                                                device.source,
-                                            ).joinToString(" · "),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontFamily = FontFamily.Monospace,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                    FilledTonalButton(
-                                        onClick = {
-                                            onClearLinkFeedback()
-                                            prefillDiscovery = device
-                                        },
-                                        shape = RoundedCornerShape(50),
-                                    ) { Text("接入") }
-                                }
-                                if (idx < state.discoveredPrinters.lastIndex) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 14.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                                    )
-                                }
-                            }
-                        }
+                        DiscoveredPrintersCard(
+                            devices = state.discoveredPrinters,
+                            onAdopt = { device ->
+                                onClearLinkFeedback()
+                                prefillDiscovery = device
+                            },
+                        )
                     }
                 }
 
@@ -362,35 +323,13 @@ fun AgentsScreen(
     }
 
     state.rotatedCredential?.let { (agentName, credential) ->
-        AlertDialog(
-            onDismissRequest = onClearRotatedCredential,
-            icon = { Icon(Icons.Default.Key, contentDescription = null) },
-            title = { Text("新凭证已生成") },
-            shape = RoundedCornerShape(28.dp),
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("请更新「$agentName」主机上的凭证，此凭证仅展示一次。")
-                    Text(
-                        text = credential,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(10.dp),
-                    )
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    copyToClipboard(context, "Agent Credential", credential)
-                    onClearRotatedCredential()
-                }) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text("复制并关闭")
-                }
+        RotatedCredentialDialog(
+            agentName = agentName,
+            credential = credential,
+            onDismiss = onClearRotatedCredential,
+            onCopyAndClose = {
+                copyToClipboard(context, "Agent Credential", credential)
+                onClearRotatedCredential()
             },
         )
     }
