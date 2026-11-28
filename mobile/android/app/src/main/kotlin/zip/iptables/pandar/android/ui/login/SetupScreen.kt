@@ -18,8 +18,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Print
+import androidx.compose.ui.res.painterResource
+import zip.iptables.pandar.android.R
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -72,16 +72,16 @@ fun SetupScreen(
             Spacer(Modifier.height(12.dp))
             Box(
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(64.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Print,
-                    contentDescription = null,
+                    painter = painterResource(R.drawable.ic_pandar_logo),
+                    contentDescription = "Pandar",
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(40.dp),
                 )
             }
 

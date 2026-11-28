@@ -15,7 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Print
+import androidx.compose.ui.res.painterResource
+import zip.iptables.pandar.android.R
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,16 +55,16 @@ fun LoginScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(72.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Print,
-                    contentDescription = null,
+                    painter = painterResource(R.drawable.ic_pandar_logo),
+                    contentDescription = "Pandar",
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(46.dp),
                 )
             }
             Spacer(Modifier.height(20.dp))
