@@ -248,7 +248,7 @@ data class NozzleInfoDto(
     val stat: Int? = null,
     @SerialName("fila_id")
     val filaId: String? = null,
-    val wear: Int? = null,
+    val wear: Double? = null,
     @SerialName("p_t")
     val pT: Int? = null,
     @SerialName("color_m")

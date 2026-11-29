@@ -39,6 +39,8 @@ Remaining acceptance work:
 
 ## Recently Completed
 
+- Corrected the client contract for nozzle wear so Android can load printer lists containing decimal readings. Next: verify a fleet refresh on the affected phone with the updated APK.
+
 - Upgraded the Android client (`mobile/android/`, Jetpack Compose + Material 3) to match the `design/pandar-android/` Material Design 3 canvas and achieve Web console feature parity:
   - **Material Design 3 system & navigation**: Implemented the neutral-slate light/dark tonal surface scheme (`PandarLightColors` / `PandarDarkColors` + dark-aware `LocalPandarStatusColors`), 4-tab `NavigationBar` (`设备` / `任务` / `Agent` / `设置`), docked pill `DockedSearchBar`, M3 `FilterChip`s, `SingleChoiceSegmentedButtonRow`s, `QuickControlTile`s, `ExtendedFloatingActionButton`s, 28dp `ModalBottomSheet`s, and centered-icon `AlertDialog`s, plus persisted light/dark/system theme switching (`MainActivity` + `SettingsRepository`).
   - **Onboarding & Devices fleet**: Added Hub URL setup with live `/api/v1/auth/status` probing (`SetupScreen`), updated PKCE `LoginScreen` with server switching, upgraded `PrintersScreen` / `PrinterCard` with fleet health summary, Needs Attention card (HMS alerts, stalled/failed jobs, offline agents), search/filter, and `LinkPrinterSheet` (Bambu Lab & Klipper / Moonraker linking with command polling).
@@ -48,7 +50,6 @@ Remaining acceptance work:
   - **Verification**: Verified on JDK 17 + Android SDK 36 with `./gradlew :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:assembleDebug` (including new wire-contract assertions in `ControlsBodyShapeTest` for `set_print_speed`, `set_fan_speed`, and `select_extruder`). Note: Hub admin endpoints `PATCH /tenants/{id}`, `join-links`, and `agent-pairings`/`credential:rotate` currently enforce non-`mobile:session` auth on Hub and surface clean HTTP error banners in Android until Hub expands mobile admin scope.
 
 - Fixed the recurring `pandar-auth` crash on Node 24 by upgrading `better-sqlite3` from 12.11.1 to 13.2.0, rebuilt the Nix package, and deployed the new auth package on the control plane. The live service survived 40 consecutive passkey option requests and continued returning healthy sign-in and JWKS responses.
-
 
 - Added dynamic multi-camera support, interactive touchscreen camera input, and fixed Moonraker vendor-model live controls (including Snapmaker U1 Cavity LED) across Agent, Hub, OpenAPI/clients, Paseo Design, and Web UI:
   - **Moonraker live controls & Cavity LED fix**: `compatibility_for_printer` / `live_controls_supported_for_printer` now evaluate `PrinterFamily::Moonraker` regardless of the vendor `product_info.machine_type` model string (e.g. `"Snapmaker U1"` instead of literally `"Klipper"`), eliminating the `400 printer_control_unavailable` rejection when toggling `led cavity_led` or running other controls through the Hub.

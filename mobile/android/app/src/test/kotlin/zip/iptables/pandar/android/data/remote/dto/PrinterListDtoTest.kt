@@ -35,6 +35,10 @@ class PrinterListDtoTest {
             {"label":"0","current_celsius":"220","target_celsius":"220"},
             {"label":"1","current_celsius":null,"target_celsius":null}
           ],
+          "nozzle_system":{"nozzle":{"info":[
+            {"id":0,"diameter":0.4,"type":"HS","wear":128.0},
+            {"id":1,"diameter":0.4,"type":"HS","wear":128.5}
+          ]}},
           "active_nozzle":"0",
           "bed_temperature_celsius":"60","bed_target_temperature_celsius":"60",
           "chamber_temperature_celsius":null,"chamber_light_on":true,
@@ -51,6 +55,7 @@ class PrinterListDtoTest {
 
         val dto = appJson.decodeFromString<PrinterListDto>(json)
         assertEquals(1, dto.printers.size)
+        assertEquals(listOf(128.0, 128.5), dto.printers.single().nozzleSystem!!.nozzle.info.map { it.wear })
         val p = dto.printers[0].toDomain()
         assertEquals("Garage A2L", p.name)
         assertEquals("A2L", p.model)
