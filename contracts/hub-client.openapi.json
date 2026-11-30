@@ -2155,6 +2155,7 @@
         "x-typescript-group": "printer"
       },
       "AmsTray": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "tray_id": {
@@ -2269,6 +2270,7 @@
         "x-typescript-group": "printer"
       },
       "AmsUnit": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "unit_id": {
@@ -2361,6 +2363,7 @@
         "x-typescript-group": "printer"
       },
       "ExternalSpool": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "external_id": {
@@ -2478,6 +2481,7 @@
         "x-typescript-group": "printer"
       },
       "ActiveTray": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "kind": {
@@ -2511,6 +2515,7 @@
         "x-typescript-group": "printer"
       },
       "PrinterMaterials": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "required": [
           "ams_units",
