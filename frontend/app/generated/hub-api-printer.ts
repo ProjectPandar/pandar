@@ -188,8 +188,8 @@ export type BambuExtruder = {
 };
 
 export type BambuFilamentSwitch = {
-  in?: number | null;
-  out?: number | null;
+  in?: Array<number> | null;
+  out?: Array<number> | null;
   stat?: number | null;
   info?: number | null;
 };

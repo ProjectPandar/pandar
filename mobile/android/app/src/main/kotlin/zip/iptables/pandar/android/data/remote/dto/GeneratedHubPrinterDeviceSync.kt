@@ -22,8 +22,8 @@ data class BambuExtruderDto(
 @Serializable
 data class BambuFilamentSwitchDto(
     @SerialName("in")
-    val input: Long? = null,
-    val out: Long? = null,
+    val input: List<Long>? = null,
+    val out: List<Long>? = null,
     val stat: Long? = null,
     val info: Long? = null
 )

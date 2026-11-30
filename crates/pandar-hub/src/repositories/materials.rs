@@ -252,13 +252,13 @@ where
 
     let current_snapshot = current.clone().map(snapshot_from_model).transpose()?;
     let merged = merge_snapshot(current.as_ref(), &patch)?;
-    let filament_switch = current_snapshot
+    let stored_switch = current_snapshot
         .as_ref()
-        .and_then(|snapshot| snapshot.filament_switch);
-    let filament_switch = patch
-        .filament_switch
-        .map(|patch| filament_switch.unwrap_or_default().merge(patch))
-        .or(filament_switch);
+        .and_then(|snapshot| snapshot.filament_switch.clone());
+    let filament_switch = match patch.filament_switch {
+        Some(reported) => Some(stored_switch.unwrap_or_default().merge(reported)),
+        None => stored_switch,
+    };
     if let Some(snapshot) = current_snapshot
         && snapshot.observed_at == patch.observed_at
         && snapshot.ams_units == merged.ams_units

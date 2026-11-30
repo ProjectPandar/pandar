@@ -13,9 +13,9 @@ async fn switch_only_material_snapshots_merge_fields_without_inventing_installat
         (0, json!({"stat": "10"})),
         (
             1,
-            json!({"filament_switch": {"in": -1, "out": 14, "stat": -2, "info": 4_294_967_295_u64}}),
+            json!({"filament_switch": {"in": [-1, 2], "out": [14, 15], "stat": -2, "info": 4_294_967_295_u64}}),
         ),
-        (2, json!({"filament_switch": {"out": 0, "info": -1}})),
+        (2, json!({"filament_switch": {"out": [0, 1], "info": -1}})),
         (3, json!({"cfg": "10"})),
     ] {
         let mut patch = patch;
@@ -43,11 +43,11 @@ async fn switch_only_material_snapshots_merge_fields_without_inventing_installat
     assert_eq!(projected[0]["filament_switch"], Value::Null);
     assert_eq!(
         projected[1]["filament_switch"],
-        json!({"in": -1, "out": 14, "stat": -2, "info": 4_294_967_295_u64})
+        json!({"in": [-1, 2], "out": [14, 15], "stat": -2, "info": 4_294_967_295_u64})
     );
     assert_eq!(
         projected[2]["filament_switch"],
-        json!({"in": -1, "out": 0, "stat": -2, "info": -1})
+        json!({"in": [-1, 2], "out": [0, 1], "stat": -2, "info": -1})
     );
     assert_eq!(
         projected[3]["filament_switch"],

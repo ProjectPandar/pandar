@@ -57,7 +57,7 @@ fn mqtt_switch_only_report_emits_material_patch_and_absent_blocks_are_omitted() 
     let report = interpret_report(
         &endpoint(),
         json!({"print": {"device": {
-            "fila_switch": {"in": -1, "out": 14, "stat": -2, "info": 4_294_967_295_u64}
+            "fila_switch": {"in": [-1, 2], "out": [14, 15], "stat": -2, "info": 4_294_967_295_u64}
         }}}),
     );
     assert!(
@@ -72,7 +72,7 @@ fn mqtt_switch_only_report_emits_material_patch_and_absent_blocks_are_omitted() 
         serde_json::from_str(report.materials.unwrap().as_json()).unwrap();
     assert_eq!(
         materials["filament_switch"],
-        json!({"in": -1, "out": 14, "stat": -2, "info": 4_294_967_295_u64})
+        json!({"in": [-1, 2], "out": [14, 15], "stat": -2, "info": 4_294_967_295_u64})
     );
     assert!(materials.get("filament_switch_installed").is_none());
     let absent = interpret_report(&endpoint(), json!({"print": {"device": {}}}));

@@ -33,11 +33,12 @@ pub struct BambuExtruderInfo {
     pub info: Option<i64>,
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Raw `print.device.fila_switch` state; a reported track list replaces the stored one.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BambuFilamentSwitch {
     #[serde(rename = "in")]
-    pub input: Option<i64>,
-    pub out: Option<i64>,
+    pub input: Option<Vec<i64>>,
+    pub out: Option<Vec<i64>>,
     pub stat: Option<i64>,
     pub info: Option<i64>,
 }

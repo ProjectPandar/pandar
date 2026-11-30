@@ -34,7 +34,7 @@ pub(crate) fn normalize_material_patch<'a>(
         aux,
         stat,
         filament_switch_installed,
-        filament_switch: print.filament_switch,
+        filament_switch: print.filament_switch.clone(),
         ams_units: Vec::new(),
         external_spools: None,
         replace_external_spools: false,

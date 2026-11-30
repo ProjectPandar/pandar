@@ -148,8 +148,8 @@ async fn postgres_material_patch_outcomes_match_sqlite_when_configured() {
     assert!(matches!(older, MaterialPatchOutcome::Older));
 
     for (second, fields) in [
-        (1, serde_json::json!({"in": -1, "out": 14})),
-        (2, serde_json::json!({"out": 0})),
+        (1, serde_json::json!({"in": [-1, 2], "out": [14, 15]})),
+        (2, serde_json::json!({"out": [0, 1]})),
     ] {
         let outcome = materials
             .upsert_from_patch_outcome(MaterialPatchInput {
@@ -170,8 +170,15 @@ async fn postgres_material_patch_outcomes_match_sqlite_when_configured() {
             panic!("expected changed switch state")
         };
         let switch = snapshot.filament_switch.unwrap();
-        assert_eq!(switch.input, Some(-1));
-        assert_eq!(switch.out, Some(if second == 1 { 14 } else { 0 }));
+        assert_eq!(switch.input, Some(vec![-1, 2]));
+        assert_eq!(
+            switch.out,
+            Some(if second == 1 {
+                vec![14, 15]
+            } else {
+                vec![0, 1]
+            })
+        );
         assert_eq!(snapshot.filament_switch_installed, None);
     }
 }

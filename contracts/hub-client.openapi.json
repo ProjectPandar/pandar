@@ -2825,17 +2825,25 @@
           "in": {
             "x-kotlin-name": "input",
             "type": [
-              "integer",
+              "array",
               "null"
             ],
-            "format": "int64"
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Raw print.device.fila_switch.in tracks in firmware order."
           },
           "out": {
             "type": [
-              "integer",
+              "array",
               "null"
             ],
-            "format": "int64"
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            },
+            "description": "Raw print.device.fila_switch.out tracks in firmware order."
           },
           "stat": {
             "type": [
