@@ -75,6 +75,9 @@ export type AmsTray = {
   tray_id?: string;
   type?: string | null;
   color?: string | null;
+  vendor?: string | null;
+  sub_type?: string | null;
+  color_type?: number | null;
   multi_color?: Array<string> | null;
   filament_id?: string | null;
   setting_id?: string | null;
@@ -103,6 +106,9 @@ export type ExternalSpool = {
   tray_id?: string;
   type?: string | null;
   color?: string | null;
+  vendor?: string | null;
+  sub_type?: string | null;
+  color_type?: number | null;
   multi_color?: Array<string> | null;
   filament_id?: string | null;
   setting_id?: string | null;

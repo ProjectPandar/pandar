@@ -2155,6 +2155,7 @@
         "x-typescript-group": "printer"
       },
       "AmsTray": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "tray_id": {
@@ -2171,6 +2172,28 @@
               "string",
               "null"
             ]
+          },
+          "vendor": {
+            "description": "Reported filament vendor, or null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sub_type": {
+            "description": "Reported filament subtype, separate from the base filament type, or null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_type": {
+            "description": "Reported filament color type: 0 for gradient, 1 for multi-color, 2 for single-color, or null when unknown.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           },
           "multi_color": {
             "type": [
@@ -2247,6 +2270,7 @@
         "x-typescript-group": "printer"
       },
       "AmsUnit": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "unit_id": {
@@ -2339,6 +2363,7 @@
         "x-typescript-group": "printer"
       },
       "ExternalSpool": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "external_id": {
@@ -2358,6 +2383,28 @@
               "string",
               "null"
             ]
+          },
+          "vendor": {
+            "description": "Reported filament vendor, or null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sub_type": {
+            "description": "Reported filament subtype, separate from the base filament type, or null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "color_type": {
+            "description": "Reported filament color type: 0 for gradient, 1 for multi-color, 2 for single-color, or null when unknown.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           },
           "multi_color": {
             "type": [
@@ -2434,6 +2481,7 @@
         "x-typescript-group": "printer"
       },
       "ActiveTray": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
           "kind": {
@@ -2467,6 +2515,7 @@
         "x-typescript-group": "printer"
       },
       "PrinterMaterials": {
+        "x-kotlin-group": "printerMaterials",
         "type": "object",
         "required": [
           "ams_units",

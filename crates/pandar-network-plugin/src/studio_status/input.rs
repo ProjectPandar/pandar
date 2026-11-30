@@ -138,6 +138,10 @@ pub(super) struct MaterialTray {
     #[serde(default)]
     pub(super) color: Option<Scalar>,
     #[serde(default)]
+    pub(super) color_type: Option<i32>,
+    #[serde(default)]
+    pub(super) multi_color: Option<Vec<String>>,
+    #[serde(default)]
     pub(super) k_value: Option<Scalar>,
     #[serde(default)]
     pub(super) remaining_estimate: Option<Scalar>,

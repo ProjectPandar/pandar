@@ -262,8 +262,9 @@ while (changed) {
     }
   }
 }
-for (const group of config.typescriptGroups) {
-  const names = allNames.filter((name) => kotlinReachable.has(name) && groupOf(name) === group);
+const kotlinGroupOf = (name) => schemas[name]["x-kotlin-group"] ?? groupOf(name);
+for (const group of new Set(allNames.map(kotlinGroupOf))) {
+  const names = allNames.filter((name) => kotlinReachable.has(name) && kotlinGroupOf(name) === group);
   if (names.length === 0) continue;
   const body = names.map((name) => kotlinDefinition(name, schemas[name])).filter(Boolean).join("\n");
   outputs.set(

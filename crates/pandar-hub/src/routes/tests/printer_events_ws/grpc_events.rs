@@ -1,4 +1,12 @@
 use super::*;
+use pandar_agent::machine::{
+    BambuPrinterEndpoint,
+    mqtt::{BambuMqttTransport, PublishedMqttCommand, refresh_printer_materials},
+};
+use pandar_protocol::agent::v1::PrinterMaterialsSnapshot;
+use serde_json::json;
+use std::time::Duration;
+use tokio::sync::mpsc::Sender;
 
 #[tokio::test]
 async fn printer_events_websocket_receives_snapshot_from_grpc_stream() {
@@ -28,7 +36,7 @@ async fn printer_events_websocket_receives_snapshot_from_grpc_stream() {
         )
         .await
         .unwrap();
-    let http_addr = serve_http(app).await;
+    let http_addr = serve_http(app.clone()).await;
     let grpc_addr = serve_grpc(state).await;
     let mut request = format!(
         "ws://{http_addr}/api/v1/tenants/{}/printer-events",
@@ -84,7 +92,174 @@ async fn printer_events_websocket_receives_snapshot_from_grpc_stream() {
         printer.chamber_target_temperature_celsius.as_deref(),
         Some("45")
     );
+
+    let endpoint = BambuPrinterEndpoint {
+        host: "192.0.2.10".into(),
+        serial: printer.serial_number,
+        access_code: String::new(),
+        model: None,
+        name: None,
+    };
+    let old_patch = json!({
+        "type": "printer_material_patch", "observed_at": "2026-01-01T00:00:00Z",
+        "ams_units": [{"unit_id": "0", "trays": [{"tray_id": "0", "type": "PLA"}]}],
+        "external_spools": [{"external_id": "254", "tray_id": "0", "type": "PETG"}]
+    });
+    send_materials(
+        &sender,
+        tenant.id,
+        agent.id,
+        &endpoint.serial,
+        old_patch.to_string(),
+    )
+    .await;
+    let old = next_materials(&mut ws).await;
+    assert_eq!(
+        old.pointer("/ams_units/0/trays/0/color_type"),
+        Some(&Value::Null)
+    );
+    assert_eq!(
+        old.pointer("/external_spools/0/color_type"),
+        Some(&Value::Null)
+    );
+    for tray in [&old["ams_units"][0]["trays"][0], &old["external_spools"][0]] {
+        assert_eq!(tray.get("vendor"), Some(&Value::Null));
+        assert_eq!(tray.get("sub_type"), Some(&Value::Null));
+    }
+
+    for report in [
+        json!({"vt_tray": {"id": 254, "ctype": 2}}),
+        json!({"vt_tray": {"id": 254, "ctype": "0"}}),
+    ] {
+        let patch = mqtt_material_patch(&endpoint, report).await;
+        send_materials(&sender, tenant.id, agent.id, &endpoint.serial, patch).await;
+        assert_eq!(
+            next_materials(&mut ws).await["external_spools"][0]["color_type"],
+            2
+        );
+    }
+
+    let full = json!({
+        "ams": {"tray_exist_bits": "13", "ams": [
+            {"id": 0, "info": "1", "tray": [{"id": 0, "ctype": 0, "cols": ["112233FF", "445566FF"]}, {"id": 1, "ctype": "bad"}]},
+            {"id": 1, "info": "101", "tray": [{"id": 0, "ctype": 1}]}
+        ]},
+        "vir_slot": [{"id": 254, "ctype": 1}, {"id": 255, "ctype": 2}]
+    });
+    let partial = json!({"ams": {"ams": [
+        {"id": 0, "tray": [{"id": 0, "ctype": {"invalid": 2}}, {"id": 1, "ctype": 1.5}]},
+        {"id": 1, "tray": [{"id": 0, "tray_type": "PLA"}]}
+    ]}});
+    let empty = json!({"ams": {"tray_exist_bits": "12", "ams": [{"id": 0, "info": "1", "tray": [{"id": 0, "ctype": 2}]}]}, "vir_slot": []});
+    let refill = json!({"ams": {"tray_exist_bits": "13", "ams": [{"id": 0, "tray": [{"id": 0, "tray_type": "PETG"}]}]}});
+    for (report, expected_type, exists, external_types) in [
+        (full, json!(0), true, vec![1, 2]),
+        (partial, json!(0), true, vec![1, 2]),
+        (empty, Value::Null, false, vec![]),
+        (refill, Value::Null, true, vec![]),
+    ] {
+        let patch = mqtt_material_patch(&endpoint, report).await;
+        send_materials(&sender, tenant.id, agent.id, &endpoint.serial, patch).await;
+        let materials = next_materials(&mut ws).await;
+        let right = &materials["ams_units"][0];
+        let left = &materials["ams_units"][1];
+        assert_eq!(right["toolhead"], "R");
+        assert_eq!(right["trays"][0]["exists"], exists);
+        assert_eq!(right["trays"][0].get("color_type"), Some(&expected_type));
+        assert_eq!(right["trays"][1].get("color_type"), Some(&Value::Null));
+        assert_eq!(left["toolhead"], "L");
+        assert_eq!(left["trays"][0]["color_type"], 1);
+        let spools = materials["external_spools"].as_array().unwrap();
+        assert_eq!(spools.len(), external_types.len());
+        for (spool, expected) in spools.iter().zip(external_types) {
+            assert_eq!(spool["color_type"], expected);
+        }
+
+        let path = format!("/api/v1/tenants/{}/printers", tenant.id);
+        let (status, list) = request_as(app.clone(), Method::GET, &path, None, &token).await;
+        assert_eq!(status, StatusCode::OK);
+        let printer = &list["printers"][0];
+        assert_eq!(printer["materials"], materials);
+        let id = printer["id"].as_str().unwrap();
+        let (status, detail) = request_as(
+            app.clone(),
+            Method::GET,
+            &format!("{path}/{id}"),
+            None,
+            &token,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(detail["materials"], materials);
+    }
     drop(stream);
+}
+
+struct Report(Value);
+
+#[async_trait::async_trait]
+impl BambuMqttTransport for Report {
+    async fn subscribe(&self, _: &str) -> anyhow::Result<()> {
+        Ok(())
+    }
+    async fn publish(&self, _: PublishedMqttCommand) -> anyhow::Result<()> {
+        Ok(())
+    }
+    async fn next_report(&self, _: Duration) -> anyhow::Result<Value> {
+        Ok(self.0.clone())
+    }
+}
+
+async fn mqtt_material_patch(endpoint: &BambuPrinterEndpoint, print: Value) -> String {
+    refresh_printer_materials(
+        &Report(json!({"print": print})),
+        endpoint,
+        None,
+        Duration::from_secs(1),
+    )
+    .await
+    .unwrap()
+    .printer_materials_json
+}
+
+async fn send_materials(
+    sender: &Sender<AgentEvent>,
+    tenant: TenantId,
+    agent: AgentId,
+    serial: &str,
+    patch: String,
+) {
+    sender
+        .send(AgentEvent {
+            tenant_id: tenant.to_string(),
+            agent_id: agent.to_string(),
+            event_id: String::new(),
+            event: Some(agent_event::Event::PrinterMaterialsSnapshot(
+                PrinterMaterialsSnapshot {
+                    serial: serial.to_owned(),
+                    printer_id: String::new(),
+                    printer_materials_json: patch,
+                },
+            )),
+        })
+        .await
+        .unwrap();
+}
+
+async fn next_materials(
+    ws: &mut (
+             impl tokio_stream::Stream<Item = Result<Message, tokio_tungstenite::tungstenite::Error>>
+             + Unpin
+         ),
+) -> Value {
+    let message = tokio::time::timeout(Duration::from_secs(3), ws.next())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let body = decode_ws_message::<Value>(message);
+    assert_eq!(body["type"], "printer_snapshot");
+    body["printer"]["materials"].clone()
 }
 
 #[tokio::test]

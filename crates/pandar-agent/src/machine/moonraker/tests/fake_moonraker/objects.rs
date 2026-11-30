@@ -36,9 +36,9 @@ pub(super) fn initial_objects() -> Map<String, Value> {
         "gcode_macro AUTO_FEEDING": {"is_command": true},
         "print_task_config": {
             "filament_exist": [true, true, false, false],
-            "filament_vendor": ["Snapmaker", "Generic", "", ""],
+            "filament_vendor": ["Sample Filament Co", "", "", ""],
             "filament_type": ["PLA", "PETG", "", ""],
-            "filament_sub_type": ["Basic", "", "", ""],
+            "filament_sub_type": ["Basic"],
             "filament_color_rgba": ["ff0000ff", "00ff00ff", "", ""]
         }
     }) else {

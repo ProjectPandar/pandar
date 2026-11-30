@@ -105,6 +105,8 @@ pub(in crate::machine) struct MaterialSlotReport {
     pub(in crate::machine) k_value: Option<ScalarValue>,
     #[serde(default)]
     pub(in crate::machine) tray_color: Option<ScalarValue>,
+    #[serde(default, deserialize_with = "deserialize_color_type")]
+    pub(in crate::machine) ctype: Option<i32>,
     #[serde(default)]
     pub(in crate::machine) cols: Option<ColorSource>,
     #[serde(default)]
@@ -133,6 +135,23 @@ pub(in crate::machine) enum ScalarValue {
 pub(in crate::machine) enum ColorSource {
     Single(ScalarValue),
     List(Vec<ScalarValue>),
+}
+
+fn deserialize_color_type<'de, D>(deserializer: D) -> Result<Option<i32>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum ColorType {
+        Integer(i32),
+        Invalid(IgnoredAny),
+    }
+
+    ColorType::deserialize(deserializer).map(|value| match value {
+        ColorType::Integer(value) => Some(value),
+        ColorType::Invalid(_) => None,
+    })
 }
 
 impl ScalarValue {

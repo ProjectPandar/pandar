@@ -3,7 +3,7 @@ use super::{telemetry, telemetry_json};
 #[test]
 fn printer_telemetry_maps_ams_and_external_materials() {
     let body = telemetry(
-        r##"{"materials":{"ams_units":[{"unit_id":"0","humidity":25,"humidity_level":3,"temperature_celsius":28.5,"toolhead":"R","trays":[{"tray_id":"0","global_tray_id":0,"type":"PETG-CF","filament_id":"GFG50","color":"000000FF","remaining_estimate":"-1"},{"tray_id":"1","global_tray_id":1,"type":"PLA","filament_id":"GFA00","color":"C12E1FFF","remaining_estimate":"100"}]},{"unit_id":"1","humidity":28,"humidity_level":3,"temperature_celsius":28.1,"toolhead":"L","trays":[{"tray_id":"0","global_tray_id":4,"type":"PLA","filament_id":"GFA00","color":"000000FF","remaining_estimate":"55"}]}],"external_spools":[{"external_id":"254","tray_id":"0","type":"PETG","filament_id":"GFG00","color":"11223344","toolhead":"L"},{"external_id":"255","tray_id":"1","type":"PLA","filament_id":"GFL99","color":"46A8F9FF","toolhead":"R"}],"active_tray":{"kind":"ams","ams_id":"0","tray_id":"1","global_tray_id":1}}}"##,
+        r##"{"materials":{"ams_units":[{"unit_id":"0","humidity":25,"humidity_level":3,"temperature_celsius":28.5,"toolhead":"R","trays":[{"tray_id":"0","global_tray_id":0,"type":"PETG-CF","filament_id":"GFG50","color":"000000FF","color_type":0,"multi_color":["112233FF","445566FF"],"remaining_estimate":"-1"},{"tray_id":"1","global_tray_id":1,"type":"PLA","filament_id":"GFA00","color":"C12E1FFF","color_type":null,"multi_color":null,"remaining_estimate":"100"}]},{"unit_id":"1","humidity":28,"humidity_level":3,"temperature_celsius":28.1,"toolhead":"L","trays":[{"tray_id":"0","global_tray_id":4,"type":"PLA","filament_id":"GFA00","color":"000000FF","remaining_estimate":"55"}]}],"external_spools":[{"external_id":"254","tray_id":"0","type":"PETG","filament_id":"GFG00","color":"11223344","color_type":1,"multi_color":["11223344","33445566"],"toolhead":"L"},{"external_id":"255","tray_id":"1","type":"PLA","filament_id":"GFL99","color":"46A8F9FF","color_type":2,"toolhead":"R"}],"active_tray":{"kind":"ams","ams_id":"0","tray_id":"1","global_tray_id":1}}}"##,
     );
 
     assert!(body.contains(r#""ams_exist_bits":"3""#));
@@ -21,6 +21,23 @@ fn printer_telemetry_maps_ams_and_external_materials() {
     assert!(body.contains(r#""id":"255""#));
     assert!(body.contains(r#""tray_type":"PETG""#));
     assert!(!body.contains(r#""aux":"#));
+
+    let print: serde_json::Value = serde_json::from_str(&body).unwrap();
+    let trays = &print["ams"]["ams"][0]["tray"];
+    assert_eq!(trays[0]["ctype"], 0);
+    assert_eq!(
+        trays[0]["cols"],
+        serde_json::json!(["112233FF", "445566FF"])
+    );
+    assert!(trays[1].get("ctype").is_none());
+    assert!(trays[1].get("cols").is_none());
+    assert_eq!(print["vir_slot"][0]["ctype"], 1);
+    assert_eq!(
+        print["vir_slot"][0]["cols"],
+        serde_json::json!(["11223344", "33445566"])
+    );
+    assert_eq!(print["vir_slot"][1]["ctype"], 2);
+    assert!(print["vir_slot"][1].get("cols").is_none());
 }
 
 #[test]
