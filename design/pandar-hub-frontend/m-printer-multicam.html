@@ -50,7 +50,7 @@
                 <i data-icon="hand"></i><span>gui</span>
               </button>
             </div>
-            <span class="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground"><i data-icon="wifi" class="size-3.5"></i>实时</span>
+            <span class="cam-status-badge" data-state="live" data-cam-stream-badge><span class="cam-status-dot"></span><span data-cam-stream-badge-text>实时</span></span>
           </div>
 
           <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black" data-dc-id="camera-viewport">
@@ -91,7 +91,20 @@
               </div>
             </div>
 
-            <div class="absolute right-2.5 top-2.5 flex gap-1.5">
+            <div class="cam-overlay idle" data-cam-overlay="idle" hidden>
+              <button type="button" class="cam-play-trigger" data-cam-start aria-label="点击加载实时画面">
+                <span class="cam-play-circle"><i data-icon="play"></i></span>
+                <span class="cam-overlay-title">点击加载实时画面</span>
+              </button>
+            </div>
+            <div class="cam-overlay connecting" data-cam-overlay="connecting" hidden>
+              <div class="cam-spinner-ring" aria-hidden="true"></div>
+              <div class="cam-overlay-title">正在连接...</div>
+            </div>
+
+            <div class="cam-actions-bar" data-cam-actions>
+              <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-reload aria-label="重载画面"><i data-icon="rotate-cw"></i></button>
+              <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-stop aria-label="关闭画面"><i data-icon="video-off"></i></button>
               <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="画中画" data-cam-pip hidden><i data-icon="picture-in-picture-2"></i></button>
               <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏"><i data-icon="maximize"></i></button>
             </div>

@@ -199,21 +199,33 @@ describe("PrinterInventory", () => {
         />,
       );
 
-      // Default first camera renders MP4 video with dynamic camera_id
+      // Inline preview starts idle (manual trigger) without auto-streaming
       const user = userEvent.setup();
+      expect(document.querySelector("video")).toBeNull();
+      expect(screen.getByText("Standby")).toBeVisible();
+      expect(screen.getByRole("button", { name: "View camera (2)" })).toBeVisible();
+
+      // Switching camera while idle keeps streaming off until explicitly triggered
+      await user.click(screen.getByRole("tab", { name: "gui" }));
+      expect(screen.queryByRole("img", { name: "gui" })).not.toBeInTheDocument();
+      expect(screen.getByText("Standby")).toBeVisible();
+      await user.click(screen.getByRole("tab", { name: "case" }));
+      expect(document.querySelector("video")).toBeNull();
+
+      // Clicking start mounts the first camera's MP4 video with dynamic camera_id
+      await user.click(screen.getByRole("button", { name: "Click to load live view" }));
       const initialVideo = document.querySelector("video");
       expect(initialVideo).toHaveAttribute(
         "src",
         "/api/tenants/tenant-1/printers/printer-1/camera.mp4?camera_id=cam-case-uuid",
       );
-      expect(screen.getByRole("button", { name: "View camera (2)" })).toBeVisible();
 
-      // Switch to dynamic touch-capable camera
+      // Switch to dynamic touch-capable camera while active starts the new camera stream
       await user.click(screen.getByRole("tab", { name: "gui" }));
       const touchImg = screen.getByRole("img", { name: "gui" });
       expect(touchImg).toHaveAttribute(
         "src",
-        "/api/tenants/tenant-1/printers/printer-1/camera.mjpeg?camera_id=cam-gui-uuid",
+        "/api/tenants/tenant-1/printers/printer-1/camera.mjpeg?camera_id=cam-gui-uuid&_attempt=1",
       );
 
       // Simulate pointer down & up inside the rendered 480:320 surface
@@ -301,7 +313,10 @@ describe("PrinterInventory", () => {
         />,
       );
 
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Click to load live view" }));
       const touchImg = screen.getByRole("img", { name: "gui" });
+      fireEvent.load(touchImg);
       const surface = screen.getByRole("application", { name: "gui" });
       vi.spyOn(touchImg, "getBoundingClientRect").mockReturnValue({
         x: 0,
@@ -368,6 +383,99 @@ describe("PrinterInventory", () => {
     } finally {
       nowSpy.mockRestore();
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("retries camera streaming with visible retry status on network error and supports immediate retry, reload, and stop", () => {
+    vi.useFakeTimers();
+
+    try {
+      renderWithMessages(
+        <PrinterInventory
+          jobs={[]}
+          onOpenReprint={() => {}}
+          onSelectPrinter={() => {}}
+          printers={[printer]}
+          agents={[agent]}
+          nowMs={0}
+          selectedPrinterId={null}
+          selectedTenant={tenant}
+        />,
+      );
+
+      // 1. Starts idle without mounting a video stream
+      expect(document.querySelector("video")).toBeNull();
+      expect(screen.getByText("Standby")).toBeVisible();
+
+      // 2. Manual trigger starts connecting
+      fireEvent.click(screen.getByRole("button", { name: "Click to load live view" }));
+      expect(screen.getByText("Connecting...")).toBeVisible();
+      const firstVideo = document.querySelector("video");
+      expect(firstVideo).toHaveAttribute(
+        "src",
+        "/api/tenants/tenant-1/printers/printer-1/camera.mp4",
+      );
+
+      // 3. Stream error (e.g. ERR_HTTP2_PROTOCOL_ERROR) enters retrying state with 1/5 status and countdown
+      fireEvent.error(firstVideo!);
+      expect(document.querySelector("video")).toBeNull();
+      expect(screen.getByText("Retrying (1/5)")).toBeVisible();
+      expect(screen.getByText("Reconnecting in 1s")).toBeVisible();
+
+      // 4. Countdown completion remounts video with cache-busting _attempt query param
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByText("Attempting to reconnect...")).toBeVisible();
+      const retriedVideo = document.querySelector("video");
+      expect(retriedVideo).toHaveAttribute(
+        "src",
+        "/api/tenants/tenant-1/printers/printer-1/camera.mp4?_attempt=1",
+      );
+
+      // 5. Successful playback recovers to Live state
+      fireEvent.playing(retriedVideo!);
+      expect(screen.getByText("Live")).toBeVisible();
+
+      // 6. Repeated errors exhaust 5 retries and enter failed state with Reconnect
+      for (let attempt = 1; attempt <= 5; attempt += 1) {
+        const activeVideo = document.querySelector("video");
+        expect(activeVideo).not.toBeNull();
+        fireEvent.error(activeVideo!);
+        expect(screen.getByText(`Retrying (${attempt}/5)`)).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: "Retry now" }));
+      }
+      fireEvent.error(document.querySelector("video")!);
+      expect(screen.getByText("Connection failed")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Reconnect" })).toBeVisible();
+
+      // 7. Reconnect resets attempts and Close stream returns to Standby
+      fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+      expect(screen.getByText("Connecting...")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Close stream" }));
+      expect(screen.getByText("Standby")).toBeVisible();
+      expect(document.querySelector("video")).toBeNull();
+
+      // 8. Camera dialog also shows retry state and recovers when retrying after error
+      fireEvent.click(screen.getByRole("button", { name: "View camera" }));
+      const dialog = screen.getByRole("dialog", { name: "Camera" });
+      const dialogVideo = dialog.querySelector("video");
+      expect(dialogVideo).toHaveAttribute(
+        "src",
+        "/api/tenants/tenant-1/printers/printer-1/camera.mp4",
+      );
+      fireEvent.ended(dialogVideo!);
+      expect(within(dialog).getByText("Retrying (1/5)")).toBeVisible();
+      fireEvent.click(within(dialog).getByRole("button", { name: "Retry now" }));
+      const retriedDialogVideo = dialog.querySelector("video");
+      expect(retriedDialogVideo).toHaveAttribute(
+        "src",
+        "/api/tenants/tenant-1/printers/printer-1/camera.mp4?_attempt=1",
+      );
+      fireEvent.playing(retriedDialogVideo!);
+      expect(within(dialog).getByText("Live")).toBeVisible();
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
