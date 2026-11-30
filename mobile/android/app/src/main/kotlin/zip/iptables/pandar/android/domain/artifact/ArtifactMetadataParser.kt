@@ -97,12 +97,14 @@ object ArtifactMetadataParser {
         for (entry in archive.entries) {
             if (!isAllowedMetadataName(entry.name)) continue
 
-            plateIdFromName(entry.name, ".gcode")?.let { plateId ->
-                draft.ensurePlate(plateId, PlateSource.GCODE)
+            val gcodePlateId = plateIdFromName(entry.name, ".gcode")
+            if (gcodePlateId != null) {
+                draft.ensurePlate(gcodePlateId, PlateSource.GCODE)
                 continue
             }
-            plateIdFromName(entry.name, ".png")?.let { plateId ->
-                draft.ensurePlate(plateId, PlateSource.THUMBNAIL)
+            val pngPlateId = plateIdFromName(entry.name, ".png")
+            if (pngPlateId != null) {
+                draft.ensurePlate(pngPlateId, PlateSource.THUMBNAIL)
                 continue
             }
 
