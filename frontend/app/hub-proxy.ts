@@ -113,7 +113,11 @@ export function hubProxy<P extends Record<string, string>>(
     if (contentType) {
       responseHeaders.set("content-type", contentType);
     }
-    return new Response(upstream.body, {
+    const body =
+      upstream.status === 204 || upstream.status === 205 || upstream.status === 304
+        ? null
+        : upstream.body;
+    return new Response(body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: responseHeaders,

@@ -16,6 +16,12 @@ type TouchRipple = {
   topPercent: number
 }
 
+type QueuedTouchEvent = {
+  action: CameraTouchAction
+  x: number
+  y: number
+}
+
 export function usePrinterCameras(printer: Printer | null) {
   const cameras = printer?.cameras ?? []
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -137,45 +143,85 @@ export function CameraTouchSurface({
 }) {
   const t = useTranslations('inventory')
   const imgRef = useRef<HTMLImageElement>(null)
-  const draggingRef = useRef(false)
+  const activePointerIdRef = useRef<number | null>(null)
   const lastMoveAtRef = useRef(0)
   const rippleIdRef = useRef(0)
+  const queueRef = useRef<QueuedTouchEvent[]>([])
+  const flushingRef = useRef(false)
+  const generationRef = useRef(0)
   const [ripples, setRipples] = useState<TouchRipple[]>([])
 
   useEffect(() => {
-    draggingRef.current = false
-  }, [camera.id, printer.id, armed])
+    generationRef.current += 1
+    queueRef.current = []
+    activePointerIdRef.current = null
+  }, [camera.id, printer.id])
 
-  const sendTouch = useCallback(
-    (action: CameraTouchAction, x: number, y: number) => {
-      const url = `/api/tenants/${apiIdSegment(printer.tenant_id, 'tenant_id')}/printers/${apiIdSegment(printer.id, 'printer_id')}/cameras/${encodeURIComponent(camera.id)}/touch`
-      onStatusChange?.(
-        t('cameraTouchSent', {
-          action,
-          x: Math.round(x * 100),
-          y: Math.round(y * 100),
-        }),
-      )
-      void fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, x, y }),
-      })
-        .then((response) => {
+  useEffect(() => {
+    if (!armed) {
+      activePointerIdRef.current = null
+    }
+  }, [armed])
+
+  const flushTouchQueue = useCallback(async () => {
+    if (flushingRef.current) return
+    flushingRef.current = true
+    const generation = generationRef.current
+    const url = `/api/tenants/${apiIdSegment(printer.tenant_id, 'tenant_id')}/printers/${apiIdSegment(printer.id, 'printer_id')}/cameras/${encodeURIComponent(camera.id)}/touch`
+
+    try {
+      while (queueRef.current.length > 0 && generationRef.current === generation) {
+        const next = queueRef.current.shift()
+        if (!next) break
+        onStatusChange?.(
+          t('cameraTouchSent', {
+            action: next.action,
+            x: Math.round(next.x * 100),
+            y: Math.round(next.y * 100),
+          }),
+        )
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(next),
+          })
+          if (generationRef.current !== generation) break
           if (response.status === 403) {
+            queueRef.current = []
             onStatusChange?.(t('cameraTouchForbidden'))
-          } else if (!response.ok) {
+            break
+          }
+          if (!response.ok) {
             onStatusChange?.(t('cameraTouchFailed'))
           }
-        })
-        .catch(() => {
+        } catch {
+          if (generationRef.current !== generation) break
           onStatusChange?.(t('cameraTouchFailed'))
-        })
+        }
+      }
+    } finally {
+      flushingRef.current = false
+      if (queueRef.current.length > 0 && generationRef.current === generation) {
+        void flushTouchQueue()
+      }
+    }
+  }, [camera.id, onStatusChange, printer.id, printer.tenant_id, t])
+
+  const enqueueTouch = useCallback(
+    (action: CameraTouchAction, x: number, y: number) => {
+      const queue = queueRef.current
+      if (action === 'move' && queue.length > 0 && queue[queue.length - 1]?.action === 'move') {
+        queue[queue.length - 1] = { action, x, y }
+      } else {
+        queue.push({ action, x, y })
+      }
+      void flushTouchQueue()
     },
-    [camera.id, onStatusChange, printer.id, printer.tenant_id, t],
+    [flushTouchQueue],
   )
 
-  const resolveCoords = (clientX: number, clientY: number) => {
+  const resolveCoords = (clientX: number, clientY: number, clampOutside = false) => {
     const img = imgRef.current
     if (!img) return null
     const rect = img.getBoundingClientRect()
@@ -188,10 +234,11 @@ export function CameraTouchSurface({
       camera.aspect_ratio,
     )
     if (
-      clientX < rendered.left ||
-      clientX > rendered.left + rendered.width ||
-      clientY < rendered.top ||
-      clientY > rendered.top + rendered.height
+      !clampOutside &&
+      (clientX < rendered.left ||
+        clientX > rendered.left + rendered.width ||
+        clientY < rendered.top ||
+        clientY > rendered.top + rendered.height)
     ) {
       return null
     }
@@ -211,43 +258,36 @@ export function CameraTouchSurface({
   }
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!armed || event.button > 0) return
+    if (!armed || event.button > 0 || activePointerIdRef.current !== null) return
     const coords = resolveCoords(event.clientX, event.clientY)
     if (!coords) return
     event.preventDefault()
     event.currentTarget.setPointerCapture?.(event.pointerId)
-    draggingRef.current = true
+    activePointerIdRef.current = event.pointerId
     lastMoveAtRef.current = Date.now()
     addRipple(coords.leftPercent, coords.topPercent)
-    sendTouch('down', coords.x, coords.y)
+    enqueueTouch('down', coords.x, coords.y)
   }
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!armed || !draggingRef.current) return
+    if (!armed || activePointerIdRef.current !== event.pointerId) return
     const now = Date.now()
     if (now - lastMoveAtRef.current < MOVE_THROTTLE_MS) return
-    const coords = resolveCoords(event.clientX, event.clientY)
+    const coords = resolveCoords(event.clientX, event.clientY, true)
     if (!coords) return
     lastMoveAtRef.current = now
-    sendTouch('move', coords.x, coords.y)
+    enqueueTouch('move', coords.x, coords.y)
   }
 
   const finishTouch = (event: PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return
-    draggingRef.current = false
-    const img = imgRef.current
-    if (!img) return
-    const rect = img.getBoundingClientRect()
-    if (rect.width <= 0 || rect.height <= 0) return
-    const rendered = renderedMediaRect(
-      rect,
-      img.naturalWidth,
-      img.naturalHeight,
-      camera.aspect_ratio,
-    )
-    const x = clamp01((event.clientX - rendered.left) / rendered.width)
-    const y = clamp01((event.clientY - rendered.top) / rendered.height)
-    sendTouch('up', x, y)
+    if (activePointerIdRef.current !== event.pointerId) return
+    activePointerIdRef.current = null
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture?.(event.pointerId)
+    }
+    const coords = resolveCoords(event.clientX, event.clientY, true)
+    if (!coords) return
+    enqueueTouch('up', coords.x, coords.y)
   }
 
   return (

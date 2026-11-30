@@ -166,7 +166,6 @@ describe("PrinterInventory", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     try {
-      const user = userEvent.setup();
       const multiCamPrinter: Printer = {
         ...printer,
         printer_family: "moonraker",
@@ -201,6 +200,7 @@ describe("PrinterInventory", () => {
       );
 
       // Default first camera renders MP4 video with dynamic camera_id
+      const user = userEvent.setup();
       const initialVideo = document.querySelector("video");
       expect(initialVideo).toHaveAttribute(
         "src",
@@ -256,6 +256,117 @@ describe("PrinterInventory", () => {
       fireEvent.pointerDown(surface, { button: 0, clientX: 120, clientY: 80, pointerId: 2 });
       expect(fetchMock).toHaveBeenCalledTimes(2);
     } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("serializes touch requests in strict FIFO order and coalesces queued move events", async () => {
+    const resolvers: Array<(response: Response) => void> = [];
+    const fetchMock = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const nowSpy = vi.spyOn(Date, "now");
+    let clock = 1000;
+    nowSpy.mockImplementation(() => clock);
+
+    try {
+      const multiCamPrinter: Printer = {
+        ...printer,
+        printer_family: "moonraker",
+        model: "Snapmaker U1",
+        cameras: [
+          {
+            id: "cam-gui-uuid",
+            name: "gui",
+            aspect_ratio: "480:320",
+            touch_supported: true,
+          },
+        ],
+      };
+
+      renderWithMessages(
+        <PrinterInventory
+          jobs={[]}
+          onOpenReprint={() => {}}
+          onSelectPrinter={() => {}}
+          printers={[multiCamPrinter]}
+          agents={[agent]}
+          nowMs={0}
+          selectedPrinterId={null}
+          selectedTenant={tenant}
+        />,
+      );
+
+      const touchImg = screen.getByRole("img", { name: "gui" });
+      const surface = screen.getByRole("application", { name: "gui" });
+      vi.spyOn(touchImg, "getBoundingClientRect").mockReturnValue({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        right: 480,
+        bottom: 320,
+        width: 480,
+        height: 320,
+        toJSON: () => ({}),
+      });
+
+      // Fire down, two moves, an unrelated secondary pointer up, and the primary pointer up
+      // while the first request (down) is still in flight.
+      fireEvent.pointerDown(surface, { button: 0, clientX: 48, clientY: 160, pointerId: 1 });
+      clock += 60;
+      fireEvent.pointerMove(surface, { clientX: 96, clientY: 160, pointerId: 1 });
+      clock += 60;
+      fireEvent.pointerMove(surface, { clientX: 384, clientY: 160, pointerId: 1 });
+      fireEvent.pointerUp(surface, { button: 0, clientX: 0, clientY: 0, pointerId: 99 });
+      fireEvent.pointerUp(surface, { button: 0, clientX: 384, clientY: 160, pointerId: 1 });
+
+      // Only the first request (down) may be in flight; move & up must wait strictly in order.
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        "/api/tenants/tenant-1/printers/printer-1/cameras/cam-gui-uuid/touch",
+        expect.objectContaining({
+          body: JSON.stringify({ action: "down", x: 0.1, y: 0.5 }),
+        }),
+      );
+
+      // Resolving down dispatches the coalesced latest move (0.8), skipping stale move (0.2).
+      await act(async () => {
+        resolvers.shift()?.(new Response(null, { status: 204 }));
+      });
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        2,
+        "/api/tenants/tenant-1/printers/printer-1/cameras/cam-gui-uuid/touch",
+        expect.objectContaining({
+          body: JSON.stringify({ action: "move", x: 0.8, y: 0.5 }),
+        }),
+      );
+
+      // Resolving move finally dispatches up.
+      await act(async () => {
+        resolvers.shift()?.(new Response(null, { status: 204 }));
+      });
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        3,
+        "/api/tenants/tenant-1/printers/printer-1/cameras/cam-gui-uuid/touch",
+        expect.objectContaining({
+          body: JSON.stringify({ action: "up", x: 0.8, y: 0.5 }),
+        }),
+      );
+
+      await act(async () => {
+        resolvers.shift()?.(new Response(null, { status: 204 }));
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      nowSpy.mockRestore();
       vi.unstubAllGlobals();
     }
   });
