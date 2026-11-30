@@ -279,11 +279,15 @@ pub(super) fn materials_json(
             let vendor = text(&config.filament_vendor);
             let filament_type = text(&config.filament_type);
             let sub_type = text(&config.filament_sub_type);
-            let name = [vendor, filament_type.clone(), sub_type]
-                .into_iter()
-                .flatten()
-                .collect::<Vec<_>>()
-                .join(" ");
+            let name = [
+                vendor.as_deref(),
+                filament_type.as_deref(),
+                sub_type.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" ");
             MaterialTrayPatch::Present(MaterialTrayEntryPatch {
                 tray_id,
                 exists: true,
@@ -291,6 +295,8 @@ pub(super) fn materials_json(
                 global_tray_id,
                 fields: MaterialFieldsPatch {
                     filament_type,
+                    vendor: Some(vendor),
+                    sub_type: Some(sub_type),
                     color: text(&config.filament_color_rgba)
                         .map(|color| color.to_ascii_uppercase()),
                     name: non_blank(&name),

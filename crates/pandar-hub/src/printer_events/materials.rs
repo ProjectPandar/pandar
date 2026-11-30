@@ -36,12 +36,12 @@ impl From<MaterialSnapshot> for PrinterEventMaterials {
                 if let PrinterEventMaterialJson::Object(unit) = unit
                     && let Some(trays) = unit.get_mut("trays")
                 {
-                    trays.fill_tray_color_types();
+                    trays.normalize_tray_metadata();
                 }
             }
         }
         let mut external_spools = scrub_material_json(snapshot.external_spools);
-        external_spools.fill_tray_color_types();
+        external_spools.normalize_tray_metadata();
         Self {
             ams_units,
             external_spools,
@@ -60,15 +60,19 @@ fn scrub_material_json(value: MaterialJsonValue) -> PrinterEventMaterialJson {
 }
 
 impl PrinterEventMaterialJson {
-    fn fill_tray_color_types(&mut self) {
-        if let Self::Array(trays) = self {
-            for tray in trays {
-                if let Self::Object(tray) = tray {
-                    let color_type = tray.entry("color_type".to_owned()).or_insert(Self::Null);
-                    if !matches!(color_type, Self::Number(number) if number.as_i64().is_some_and(|value| i32::try_from(value).is_ok()))
-                    {
-                        *color_type = Self::Null;
-                    }
+    fn normalize_tray_metadata(&mut self) {
+        let Self::Array(trays) = self else { return };
+        for tray in trays {
+            let Self::Object(tray) = tray else { continue };
+            let color_type = tray.entry("color_type".to_owned()).or_insert(Self::Null);
+            if !matches!(color_type, Self::Number(number) if number.as_i64().is_some_and(|value| i32::try_from(value).is_ok()))
+            {
+                *color_type = Self::Null;
+            }
+            for key in ["vendor", "sub_type"] {
+                let value = tray.entry(key.to_owned()).or_insert(Self::Null);
+                if !matches!(value, Self::String(_)) {
+                    *value = Self::Null;
                 }
             }
         }

@@ -64,6 +64,8 @@ async fn printer_snapshot_event_includes_latest_materials() {
                 PrinterEventMaterialJson::Array(vec![PrinterEventMaterialJson::Object(
                     BTreeMap::from([
                         ("color_type".to_owned(), PrinterEventMaterialJson::Null),
+                        ("vendor".to_owned(), PrinterEventMaterialJson::Null),
+                        ("sub_type".to_owned(), PrinterEventMaterialJson::Null),
                         (
                             "tray_id".to_owned(),
                             PrinterEventMaterialJson::String("0".to_owned())

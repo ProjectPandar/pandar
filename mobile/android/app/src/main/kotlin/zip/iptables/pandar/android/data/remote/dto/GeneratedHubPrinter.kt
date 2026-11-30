@@ -148,6 +148,9 @@ data class AmsTrayDto(
     val trayId: String? = null,
     val type: String? = null,
     val color: String? = null,
+    val vendor: String? = null,
+    @SerialName("sub_type")
+    val subType: String? = null,
     @SerialName("color_type")
     val colorType: Int? = null,
     @SerialName("multi_color")
@@ -194,6 +197,9 @@ data class ExternalSpoolDto(
     val trayId: String? = null,
     val type: String? = null,
     val color: String? = null,
+    val vendor: String? = null,
+    @SerialName("sub_type")
+    val subType: String? = null,
     @SerialName("color_type")
     val colorType: Int? = null,
     @SerialName("multi_color")

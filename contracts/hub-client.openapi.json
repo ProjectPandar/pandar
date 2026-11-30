@@ -2172,6 +2172,20 @@
               "null"
             ]
           },
+          "vendor": {
+            "description": "Reported filament vendor, or null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sub_type": {
+            "description": "Reported filament subtype, separate from the base filament type, or null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "color_type": {
             "description": "Reported filament color type: 0 for gradient, 1 for multi-color, 2 for single-color, or null when unknown.",
             "type": [
@@ -2362,6 +2376,20 @@
             ]
           },
           "color": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vendor": {
+            "description": "Reported filament vendor, or null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sub_type": {
+            "description": "Reported filament subtype, separate from the base filament type, or null when unknown.",
             "type": [
               "string",
               "null"

@@ -40,6 +40,7 @@ Remaining acceptance work:
 ## Recently Completed
 
 - Preserve printer-reported AMS and external spool color types in the Hub API and printer snapshot events, and return the color type and multi-color palette in Studio status.
+- Expose Snapmaker U1 filament vendor and subtype separately from the existing filament type and name in the Hub API and printer snapshot events.
 
 - Moved `.3mf` / `.gcode.3mf` slicer metadata preview entirely client-side in both Web (`frontend/app/artifact-metadata/` using `Blob.slice()` ZIP central-directory reads + `DecompressionStream("deflate-raw")` + `DOMParser`) and Android (`mobile/android/.../domain/artifact/` using in-memory ZIP central-directory reads + `Inflater` + `SAXParser`), eliminating double file upload traffic before job dispatch. Removed `POST /api/v1/tenants/{tenant_id}/artifact-metadata-preview`, the Next.js proxy route, `ArtifactMetadataPreviewResponse` from `contracts/hub-client.openapi.json` and generated clients, and Android's remote preview API/DTO while keeping server-side parsing during `POST /jobs` persistence unchanged.
 

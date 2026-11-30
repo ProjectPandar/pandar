@@ -196,6 +196,8 @@ pub(in crate::machine::materials) fn material_fields(
         filament_id,
         setting_id,
         filament_type: normalized_string(source.tray_type.as_ref()),
+        vendor: None,
+        sub_type: None,
         color: source.tray_color.as_ref().and_then(normalize_color),
         color_type: source.ctype,
         multi_color: source.cols.as_ref().and_then(normalize_multi_color),

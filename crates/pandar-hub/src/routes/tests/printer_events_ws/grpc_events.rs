@@ -122,6 +122,10 @@ async fn printer_events_websocket_receives_snapshot_from_grpc_stream() {
         old.pointer("/external_spools/0/color_type"),
         Some(&Value::Null)
     );
+    for tray in [&old["ams_units"][0]["trays"][0], &old["external_spools"][0]] {
+        assert_eq!(tray.get("vendor"), Some(&Value::Null));
+        assert_eq!(tray.get("sub_type"), Some(&Value::Null));
+    }
 
     for report in [
         json!({"vt_tray": {"id": 254, "ctype": 2}}),

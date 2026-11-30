@@ -195,6 +195,7 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
                 "unit_id": unit["unit_id"],
                 "trays": unit["trays"].as_array().unwrap().iter().map(|tray| json!([
                     tray["tray_id"], tray["exists"], tray["type"], tray["color"], tray["name"],
+                    tray["vendor"], tray["sub_type"], tray["color_type"],
                 ])).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "active_tray": materials["active_tray"],
@@ -224,6 +225,11 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
     });
     write_artifact("moonraker-agent.json", &transcript);
 
+    let trays = materials["ams_units"][0]["trays"].as_array().unwrap();
+    for tray in &trays[1..] {
+        assert_eq!(tray.get("vendor"), Some(&Value::Null));
+        assert_eq!(tray.get("sub_type"), Some(&Value::Null));
+    }
     assert_eq!(
         transcript,
         json!({
@@ -265,10 +271,10 @@ async fn moonraker_link_report_print_control_diagnose_and_camera() {
                 "units": [{
                     "unit_id": "0",
                     "trays": [
-                        ["0", true, "PLA", "FF0000FF", "Snapmaker PLA Basic"],
-                        ["1", true, "PETG", "00FF00FF", "Generic PETG"],
-                        ["2", false, null, null, null],
-                        ["3", false, null, null, null],
+                        ["0", true, "PLA", "FF0000FF", "Sample Filament Co PLA Basic", "Sample Filament Co", "Basic", null],
+                        ["1", true, "PETG", "00FF00FF", "PETG", null, null, null],
+                        ["2", false, null, null, null, null, null, null],
+                        ["3", false, null, null, null, null, null, null],
                     ],
                 }],
                 "active_tray": {"kind": "ams", "global_tray_id": 0, "ams_id": "0", "tray_id": "0"},
