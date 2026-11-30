@@ -2963,6 +2963,7 @@ dependencies = [
  "pandar-core",
  "prost",
  "protoc-bin-vendored",
+ "serde_json",
  "tonic",
  "tonic-prost",
  "tonic-prost-build",

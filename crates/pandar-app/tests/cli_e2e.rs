@@ -169,6 +169,7 @@ async fn pandar_cli_api_key_and_browser_login_e2e_flow() {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: true,
                 telemetry_authoritative: false,
             },

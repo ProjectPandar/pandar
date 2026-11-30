@@ -27,6 +27,8 @@ export type PrinterNozzleTemperature = {
   target_celsius?: string | null;
   diameter_mm?: string | null;
   nozzle_type?: string | null;
+  hnow?: number | null;
+  snow?: number | null;
 };
 
 export type CalibrationOption = {
@@ -90,6 +92,7 @@ export type AmsTray = {
 };
 
 export type AmsUnit = {
+  info?: string | null;
   unit_id?: string;
   unit_kind?: string | null;
   humidity?: string | number | null;
@@ -129,6 +132,7 @@ export type ActiveTray = {
 };
 
 export type PrinterMaterials = {
+  filament_switch?: BambuFilamentSwitch | null;
   filament_switch_installed?: boolean | null;
   cfg?: string | null;
   aux?: string | null;
@@ -170,6 +174,26 @@ export type NozzleSystem = {
   holder?: NozzleHolder | null;
 };
 
+export type BambuExtruderInfo = {
+  id?: number | null;
+  hnow?: number | null;
+  snow?: number | null;
+  stat?: number | null;
+  info?: number | null;
+};
+
+export type BambuExtruder = {
+  state?: number | null;
+  info?: Array<BambuExtruderInfo> | null;
+};
+
+export type BambuFilamentSwitch = {
+  in?: number | null;
+  out?: number | null;
+  stat?: number | null;
+  info?: number | null;
+};
+
 export type Hms = {
   attr: number;
   code: number;
@@ -192,6 +216,11 @@ export type PrinterPrint = {
   total_layers: number | null;
   print_error: number | null;
   printer_job_id: string | null;
+  printer_type?: string | null;
+  home_flag?: number | null;
+  nozzle_diameter?: number | string | null;
+  nozzle_type?: string | null;
+  flag3?: number | null;
 };
 
 export type PrinterFamily = "bambu_lab" | "moonraker";
@@ -218,6 +247,8 @@ export type Printer = {
   cooling_system?: CoolingSystem | null;
   cameras?: Array<PrinterCamera>;
   materials: PrinterMaterials | null;
+  bambu_fun?: string | null;
+  extruder?: BambuExtruder | null;
   nozzle_system?: NozzleSystem | null;
   state_revision?: number;
   print?: PrinterPrint | null;

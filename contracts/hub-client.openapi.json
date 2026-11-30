@@ -1959,6 +1959,22 @@
               "string",
               "null"
             ]
+          },
+          "hnow": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Mounted hotend ID retained on the temperature row."
+          },
+          "snow": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Packed current filament slot retained on the temperature row."
           }
         },
         "x-kotlin-name": "PrinterNozzleTempDto",
@@ -2273,6 +2289,13 @@
         "x-kotlin-group": "printerMaterials",
         "type": "object",
         "properties": {
+          "info": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raw Bambu AMS unit info bits, normalized as hex."
+          },
           "unit_id": {
             "type": "string"
           },
@@ -2524,6 +2547,17 @@
           "observed_at"
         ],
         "properties": {
+          "filament_switch": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BambuFilamentSwitch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Raw print.device.fila_switch state; independent of filament_switch_installed."
+          },
           "filament_switch_installed": {
             "type": [
               "boolean",
@@ -2717,6 +2751,109 @@
         },
         "x-typescript-group": "printer"
       },
+      "BambuExtruderInfo": {
+        "x-kotlin-group": "printerDeviceSync",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "hnow": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "snow": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "stat": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "info": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "x-typescript-group": "printer"
+      },
+      "BambuExtruder": {
+        "x-kotlin-group": "printerDeviceSync",
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Raw state reported by print.device.extruder."
+          },
+          "info": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BambuExtruderInfo"
+            },
+            "description": "Raw entries in firmware order. When reported, the list replaces any previous list, including an empty list."
+          }
+        },
+        "x-typescript-group": "printer"
+      },
+      "BambuFilamentSwitch": {
+        "x-kotlin-group": "printerDeviceSync",
+        "type": "object",
+        "properties": {
+          "in": {
+            "x-kotlin-name": "input",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "out": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "stat": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "info": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        },
+        "x-typescript-group": "printer"
+      },
       "Hms": {
         "type": "object",
         "required": [
@@ -2845,6 +2982,50 @@
               "string",
               "null"
             ]
+          },
+          "printer_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Live Bambu print.printer_type, distinct from the stored model."
+          },
+          "home_flag": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Raw Bambu print.home_flag."
+          },
+          "nozzle_diameter": {
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Raw legacy Bambu print.nozzle_diameter, preserving its MQTT number or string form."
+          },
+          "nozzle_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raw legacy Bambu print.nozzle_type."
+          },
+          "flag3": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Raw Bambu print.flag3."
           }
         },
         "x-typescript-group": "printer"
@@ -3047,6 +3228,24 @@
                 "type": "null"
               }
             ]
+          },
+          "bambu_fun": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Bambu print.fun as normalized hex from the current capable Agent session, or null when unknown."
+          },
+          "extruder": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BambuExtruder"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest raw print.device.extruder observation."
           },
           "nozzle_system": {
             "oneOf": [

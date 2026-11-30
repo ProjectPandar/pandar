@@ -72,6 +72,7 @@ pub(super) fn project_snapshot(
             })
         }),
         telemetry_authoritative: false,
+        bambu_device_sync: None,
         printer_family: pandar_core::PrinterFamily::BambuLab,
     }
 }

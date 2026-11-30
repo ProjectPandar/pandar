@@ -95,6 +95,7 @@ fn authoritative_snapshot_event(
             connection_authoritative: true,
             telemetry_authoritative: true,
             nozzle_system: None,
+            bambu_device_sync: None,
         })),
     }
 }

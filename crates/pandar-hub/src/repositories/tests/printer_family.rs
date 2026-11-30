@@ -103,6 +103,7 @@ fn snapshot(
         cooling_system: None,
         cameras,
         nozzle_system: None,
+        bambu_device_sync: None,
         connection_authoritative,
         telemetry_authoritative,
     }

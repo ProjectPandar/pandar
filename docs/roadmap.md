@@ -39,6 +39,8 @@ Remaining acceptance work:
 
 ## Recently Completed
 
+- Hub printer snapshots and generated clients expose raw Bambu device-sync inputs: current-session capability bits, live model and legacy nozzle fields, extruder observations, and filament switch state. Slicers interpret the fields; Pandar does not infer nozzle volume, toolhead mapping, or filament routing from them. Next: consume these observations in slicer device sync.
+
 - Preserve printer-reported AMS and external spool color types in the Hub API and printer snapshot events, and return the color type and multi-color palette in Studio status.
 - Expose Snapmaker U1 filament vendor and subtype separately from the existing filament type and name in the Hub API and printer snapshot events.
 - Generate Android printer material DTOs in their own file to keep the printer client within the module size limit.

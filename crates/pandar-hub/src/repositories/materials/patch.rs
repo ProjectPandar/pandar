@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use anyhow::{Context, bail};
+use pandar_core::device_sync::BambuFilamentSwitch;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Number;
 use time::OffsetDateTime;
@@ -9,6 +10,7 @@ use time::OffsetDateTime;
 pub(super) struct ParsedPatch {
     pub(super) observed_at: String,
     pub(super) filament_switch_installed: Option<bool>,
+    pub(super) filament_switch: Option<BambuFilamentSwitch>,
     pub(super) cfg: Option<String>,
     pub(super) aux: Option<String>,
     pub(super) stat: Option<String>,
@@ -33,6 +35,7 @@ struct MaterialPatchDocument {
     observed_at: String,
     #[serde(default)]
     filament_switch_installed: Option<bool>,
+    filament_switch: Option<BambuFilamentSwitch>,
     #[serde(default)]
     cfg: Option<String>,
     #[serde(default)]
@@ -160,6 +163,7 @@ pub(super) fn parse_patch_result(raw: &str) -> anyhow::Result<ParsedPatch> {
     Ok(ParsedPatch {
         observed_at: document.observed_at,
         filament_switch_installed: document.filament_switch_installed,
+        filament_switch: document.filament_switch,
         ams_units: document.ams_units.map(redacted_units),
         cfg: document.cfg,
         aux: document.aux,

@@ -1,4 +1,5 @@
 use super::*;
+use pandar_core::device_sync::{BambuDeviceSync, BambuExtruder};
 
 #[tokio::test]
 async fn postgres_printer_repository_upsert_list_when_configured() {
@@ -36,6 +37,14 @@ async fn postgres_printer_repository_upsert_list_when_configured() {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: Some(BambuDeviceSync {
+                    printer_type: Some("A1-live".to_owned()),
+                    extruder: Some(BambuExtruder {
+                        state: Some(-1),
+                        info: None,
+                    }),
+                    ..Default::default()
+                }),
                 connection_authoritative: false,
                 telemetry_authoritative: true,
             },
@@ -76,6 +85,14 @@ async fn postgres_printer_repository_upsert_list_when_configured() {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: Some(BambuDeviceSync {
+                    extruder: Some(BambuExtruder {
+                        state: None,
+                        info: Some(vec![]),
+                    }),
+                    flag3: Some(0),
+                    ..Default::default()
+                }),
                 connection_authoritative: false,
                 telemetry_authoritative: true,
             },
@@ -90,6 +107,18 @@ async fn postgres_printer_repository_upsert_list_when_configured() {
     assert_eq!(updated.access_code.as_deref(), Some("edited-access-code"));
     assert_eq!(updated.status, "printing");
     assert_eq!(updated.last_seen_at, "2026-06-21T00:05:00Z");
+    assert_eq!(
+        updated.bambu_device_sync,
+        Some(BambuDeviceSync {
+            printer_type: Some("A1-live".to_owned()),
+            extruder: Some(BambuExtruder {
+                state: Some(-1),
+                info: Some(vec![])
+            }),
+            flag3: Some(0),
+            ..Default::default()
+        })
+    );
     let Database::Postgres(pool) = &*database else {
         panic!("expected PostgreSQL database");
     };
@@ -129,6 +158,7 @@ async fn postgres_printer_repository_upsert_list_when_configured() {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: true,
                 telemetry_authoritative: true,
             },
@@ -163,6 +193,7 @@ async fn postgres_printer_repository_upsert_list_when_configured() {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: false,
                 telemetry_authoritative: false,
             },

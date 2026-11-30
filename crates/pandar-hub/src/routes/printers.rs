@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use crate::repositories::LinkPrinterPayload;
 use crate::{
     AppState,
-    printer_events::{fence_printer_nozzle_system, printer_event_printer},
+    printer_events::{printer_event_printer, project_live_printer},
     repositories::{DiagnosePrinterPayload, DiscoverPrintersPayload, UserRole},
     routes::{
         ApiError, auth,
@@ -93,8 +93,7 @@ pub(super) async fn list_printers(
         .await?
     {
         let materials = materials.get(&printer.printer.id).cloned();
-        let printer = fence_printer_nozzle_system(state.sessions(), tenant_id, printer).await;
-        printers.push(printer_event_printer(printer, materials));
+        printers.push(project_live_printer(state.sessions(), printer, materials).await);
     }
 
     Ok(Json(PrinterListResponse { printers }))
@@ -119,9 +118,10 @@ pub(super) async fn get_printer(
         .materials()
         .latest_for_printer(tenant_id, printer_id)
         .await?;
-    let printer = fence_printer_nozzle_system(state.sessions(), tenant_id, printer).await;
 
-    Ok(Json(printer_event_printer(printer, materials)))
+    Ok(Json(
+        project_live_printer(state.sessions(), printer, materials).await,
+    ))
 }
 
 pub(super) async fn delete_printer(
@@ -148,7 +148,7 @@ pub(super) async fn delete_printer(
         )
         .await;
 
-    Ok(Json(printer_event_printer(printer, materials)))
+    Ok(Json(printer_event_printer(printer, materials, None)))
 }
 
 pub(super) async fn refresh_printers(

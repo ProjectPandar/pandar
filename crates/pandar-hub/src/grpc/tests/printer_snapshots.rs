@@ -12,6 +12,7 @@ use pandar_protocol::agent::v1::{
     PrinterDeviceFeatures, PrinterDeviceFeaturesSnapshot, PrinterSnapshot,
 };
 
+mod device_sync;
 mod material_reset;
 
 mod materials;
@@ -40,6 +41,7 @@ pub(super) fn snapshot(serial: &str, name: &str, model: &str, state: &str) -> Pr
         connection_authoritative: false,
         telemetry_authoritative: false,
         nozzle_system: None,
+        bambu_device_sync: None,
     }
 }
 

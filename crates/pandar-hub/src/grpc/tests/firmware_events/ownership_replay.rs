@@ -295,6 +295,7 @@ fn snapshot_event(
             connection_authoritative: false,
             telemetry_authoritative: false,
             nozzle_system: None,
+            bambu_device_sync: None,
         }),
     )
 }

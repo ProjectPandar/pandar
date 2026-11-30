@@ -87,6 +87,12 @@ pub(super) fn printer_from_model(
                 .transpose()
                 .context("failed to rehydrate printer Bambu nozzle system")?,
             bambu_nozzle_system_session_id: model.bambu_nozzle_system_session_id,
+            bambu_device_sync: model
+                .bambu_device_sync_json
+                .as_deref()
+                .map(serde_json::from_str)
+                .transpose()
+                .context("failed to rehydrate printer Bambu device-sync inputs")?,
             mqtt_presence_session_id: model.mqtt_presence_session_id,
         })
         .map_err(anyhow::Error::from)

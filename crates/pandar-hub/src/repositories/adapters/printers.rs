@@ -1,9 +1,15 @@
 use anyhow::Context;
-use pandar_core::{AgentId, BambuDeviceFeatures, TenantId};
+use pandar_core::{
+    AgentId, BambuDeviceFeatures, TenantId,
+    device_sync::{BambuDeviceSync, BambuExtruder},
+};
 use sea_orm::sea_query::{Alias, Expr, ExprTrait, OnConflict, Query};
-use sea_orm::{ConnectionTrait, DatabaseTransaction};
+use sea_orm::{
+    ColumnTrait, ConnectionTrait, DatabaseTransaction, EntityTrait, QueryFilter, QuerySelect,
+};
 
 use crate::{
+    db::ConnectionDialectExt,
     entities::printers,
     repositories::{PrinterSnapshotUpsert, RepositoryResult, printers::SnapshotSessionState},
 };
@@ -66,6 +72,19 @@ pub(crate) async fn upsert_snapshot(
         .map(serde_json::to_string)
         .transpose()
         .context("failed to serialize Bambu nozzle system")?;
+    let bambu_device_sync_json = match &snapshot.bambu_device_sync {
+        Some(patch) => Some(
+            merge_device_sync(
+                transaction,
+                tenant_id,
+                agent_id,
+                &snapshot.serial_number,
+                patch.clone(),
+            )
+            .await?,
+        ),
+        None => None,
+    };
     let nozzle_temperatures_json = serde_json::to_string(&snapshot.nozzle_temperatures)
         .context("failed to serialize nozzle temperatures")?;
     let cameras_json =
@@ -123,6 +142,7 @@ pub(crate) async fn upsert_snapshot(
             printers::Column::BambuFunSessionId,
             printers::Column::BambuNozzleSystemJson,
             printers::Column::BambuNozzleSystemSessionId,
+            printers::Column::BambuDeviceSyncJson,
             printers::Column::MqttPresenceSessionId,
             printers::Column::StateRevision,
         ])
@@ -153,6 +173,7 @@ pub(crate) async fn upsert_snapshot(
             Expr::val(session_state.device_features_session_id.map(str::to_owned)),
             Expr::val(bambu_nozzle_system_json),
             Expr::val(session_state.nozzle_system_session_id.map(str::to_owned)),
+            Expr::val(bambu_device_sync_json),
             Expr::val(session_state.mqtt_presence_session_id.map(str::to_owned)),
             Expr::val(1_i64),
         ])
@@ -280,6 +301,17 @@ pub(crate) async fn upsert_snapshot(
                         .into(),
                     ),
                     (
+                        printers::Column::BambuDeviceSyncJson,
+                        Expr::case(
+                            excluded(printers::Column::AgentId)
+                                .eq(stored(printers::Column::AgentId)),
+                            excluded(printers::Column::BambuDeviceSyncJson)
+                                .if_null(stored(printers::Column::BambuDeviceSyncJson)),
+                        )
+                        .finally(excluded(printers::Column::BambuDeviceSyncJson))
+                        .into(),
+                    ),
+                    (
                         printers::Column::MqttPresenceSessionId,
                         excluded(printers::Column::MqttPresenceSessionId)
                             .if_null(stored(printers::Column::MqttPresenceSessionId)),
@@ -297,4 +329,48 @@ pub(crate) async fn upsert_snapshot(
         .await
         .context("failed to upsert printer snapshot")?;
     Ok(())
+}
+
+async fn merge_device_sync(
+    transaction: &DatabaseTransaction,
+    tenant_id: TenantId,
+    agent_id: AgentId,
+    serial_number: &str,
+    patch: BambuDeviceSync,
+) -> RepositoryResult<String> {
+    let query = printers::Entity::find()
+        .select_only()
+        .column(printers::Column::BambuDeviceSyncJson)
+        .filter(printers::Column::TenantId.eq(tenant_id.to_string()))
+        .filter(printers::Column::AgentId.eq(agent_id.to_string()))
+        .filter(printers::Column::SerialNumber.eq(serial_number));
+    let stored = transaction
+        .lock_for_update(query)
+        .into_tuple::<Option<String>>()
+        .one(transaction)
+        .await
+        .context("failed to load Bambu device-sync inputs for merge")?;
+    let current: BambuDeviceSync = stored
+        .flatten()
+        .as_deref()
+        .map(serde_json::from_str)
+        .transpose()
+        .context("failed to parse persisted Bambu device-sync inputs")?
+        .unwrap_or_default();
+    let extruder = match (current.extruder, patch.extruder) {
+        (Some(current), Some(patch)) => Some(BambuExtruder {
+            state: patch.state.or(current.state),
+            info: patch.info.or(current.info),
+        }),
+        (current, patch) => patch.or(current),
+    };
+    Ok(serde_json::to_string(&BambuDeviceSync {
+        printer_type: patch.printer_type.or(current.printer_type),
+        home_flag: patch.home_flag.or(current.home_flag),
+        nozzle_diameter: patch.nozzle_diameter.or(current.nozzle_diameter),
+        nozzle_type: patch.nozzle_type.or(current.nozzle_type),
+        flag3: patch.flag3.or(current.flag3),
+        extruder,
+    })
+    .context("failed to serialize Bambu device-sync inputs")?)
 }

@@ -43,6 +43,9 @@ export type HubSchemaMap = {
   NozzleRack: Printer.NozzleRack;
   NozzleHolder: Printer.NozzleHolder;
   NozzleSystem: Printer.NozzleSystem;
+  BambuExtruderInfo: Printer.BambuExtruderInfo;
+  BambuExtruder: Printer.BambuExtruder;
+  BambuFilamentSwitch: Printer.BambuFilamentSwitch;
   Hms: Printer.Hms;
   PrinterPrint: Printer.PrinterPrint;
   PrinterFamily: Printer.PrinterFamily;

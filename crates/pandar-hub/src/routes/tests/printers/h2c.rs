@@ -190,6 +190,7 @@ async fn upsert_rack_snapshot(
                 chamber_light_on: None,
                 cooling_system: None,
                 cameras: Vec::new(),
+                bambu_device_sync: None,
                 nozzle_system: Some(nozzle_system),
                 connection_authoritative: false,
                 telemetry_authoritative: false,

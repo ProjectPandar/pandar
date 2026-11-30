@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     AgentId, BambuDeviceFeatures, BambuNozzleSystem, CoreError, PrinterCamera,
-    PrinterCoolingSystem, PrinterFamily, TenantId, required,
+    PrinterCoolingSystem, PrinterFamily, TenantId, device_sync::BambuDeviceSync, required,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -42,6 +42,8 @@ pub struct Printer {
     pub bambu_nozzle_system: Option<BambuNozzleSystem>,
     #[serde(skip_serializing, skip_deserializing)]
     pub bambu_nozzle_system_session_id: Option<String>,
+    #[serde(skip)]
+    pub bambu_device_sync: Option<BambuDeviceSync>,
     #[serde(skip_serializing, skip_deserializing)]
     pub mqtt_presence_session_id: Option<String>,
 }
@@ -75,6 +77,7 @@ pub struct PrinterParts {
     pub bambu_device_features2_session_id: Option<String>,
     pub bambu_nozzle_system: Option<BambuNozzleSystem>,
     pub bambu_nozzle_system_session_id: Option<String>,
+    pub bambu_device_sync: Option<BambuDeviceSync>,
     pub mqtt_presence_session_id: Option<String>,
 }
 
@@ -126,6 +129,7 @@ impl Printer {
             bambu_device_features2_session_id: parts.bambu_device_features2_session_id,
             bambu_nozzle_system: parts.bambu_nozzle_system,
             bambu_nozzle_system_session_id: parts.bambu_nozzle_system_session_id,
+            bambu_device_sync: parts.bambu_device_sync,
             mqtt_presence_session_id: parts.mqtt_presence_session_id,
         })
     }

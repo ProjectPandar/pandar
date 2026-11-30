@@ -43,6 +43,7 @@ async fn plugin_printer_online_requires_full_mqtt_presence_from_the_current_sess
         cooling_system: None,
         cameras: Vec::new(),
         nozzle_system: None,
+        bambu_device_sync: None,
         connection_authoritative: false,
         telemetry_authoritative: true,
     };
@@ -166,6 +167,7 @@ async fn plugin_printer_list_returns_current_external_print_and_hms_snapshot() {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: false,
                 telemetry_authoritative: true,
             },

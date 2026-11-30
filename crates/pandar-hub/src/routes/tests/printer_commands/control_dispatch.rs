@@ -185,6 +185,7 @@ async fn moonraker_printer_with_vendor_model_allows_light_control() {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: true,
                 telemetry_authoritative: true,
             },

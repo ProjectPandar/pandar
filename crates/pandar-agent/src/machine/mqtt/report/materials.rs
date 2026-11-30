@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use pandar_core::device_sync::BambuFilamentSwitch;
 use serde::{Deserialize, de::IgnoredAny};
 use serde_json::Number;
 
@@ -17,6 +18,12 @@ pub(in crate::machine) struct PrintMaterialsReport {
     pub(in crate::machine) aux: Option<ScalarValue>,
     #[serde(default)]
     pub(in crate::machine) stat: Option<ScalarValue>,
+    #[serde(
+        default,
+        rename = "device",
+        deserialize_with = "deserialize_filament_switch"
+    )]
+    pub(in crate::machine) filament_switch: Option<BambuFilamentSwitch>,
     #[serde(default)]
     pub(in crate::machine) ams: Option<AmsReport>,
     #[serde(default)]
@@ -135,6 +142,25 @@ pub(in crate::machine) enum ScalarValue {
 pub(in crate::machine) enum ColorSource {
     Single(ScalarValue),
     List(Vec<ScalarValue>),
+}
+
+fn deserialize_filament_switch<'de, D>(
+    deserializer: D,
+) -> Result<Option<BambuFilamentSwitch>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Device {
+        Switch { fila_switch: BambuFilamentSwitch },
+        Other(IgnoredAny),
+    }
+
+    Device::deserialize(deserializer).map(|device| match device {
+        Device::Switch { fila_switch } => Some(fila_switch),
+        Device::Other(_) => None,
+    })
 }
 
 fn deserialize_color_type<'de, D>(deserializer: D) -> Result<Option<i32>, D::Error>

@@ -36,6 +36,7 @@ data class AmsTrayDto(
 
 @Serializable
 data class AmsUnitDto(
+    val info: String? = null,
     @SerialName("unit_id")
     val unitId: String? = null,
     @SerialName("unit_kind")
@@ -98,6 +99,8 @@ data class ActiveTrayDto(
 
 @Serializable
 data class PrinterMaterialsDto(
+    @SerialName("filament_switch")
+    val filamentSwitch: BambuFilamentSwitchDto? = null,
     @SerialName("filament_switch_installed")
     val filamentSwitchInstalled: Boolean? = null,
     val cfg: String? = null,

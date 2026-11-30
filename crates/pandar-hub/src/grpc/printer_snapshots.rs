@@ -5,7 +5,7 @@ mod decode;
 
 use crate::{
     AppState,
-    printer_events::{PrinterEvent, fence_printer_nozzle_system, printer_event_printer},
+    printer_events::{PrinterEvent, project_live_printer},
     repositories::{PrinterSnapshotUpsert, RepositoryError},
     sessions::SessionToken,
 };
@@ -46,6 +46,13 @@ pub(super) fn parse_snapshot(snapshot: PrinterSnapshot) -> Result<ParsedPrinterS
         .map(proto_cooling_system)
         .transpose()?;
     let cameras = proto_cameras(snapshot.cameras)?;
+    let bambu_device_sync = snapshot
+        .bambu_device_sync
+        .map(pandar_protocol::core_device_sync)
+        .transpose()
+        .map_err(|error| {
+            Status::invalid_argument(format!("invalid Bambu device-sync inputs: {error}"))
+        })?;
     let printer_family =
         match pandar_protocol::agent::v1::PrinterFamily::try_from(snapshot.printer_family) {
             Ok(pandar_protocol::agent::v1::PrinterFamily::BambuLab) => PrinterFamily::BambuLab,
@@ -87,6 +94,7 @@ pub(super) fn parse_snapshot(snapshot: PrinterSnapshot) -> Result<ParsedPrinterS
         cooling_system,
         cameras,
         nozzle_system,
+        bambu_device_sync,
         connection_authoritative: snapshot.connection_authoritative,
         telemetry_authoritative: snapshot.telemetry_authoritative,
     };
@@ -152,13 +160,12 @@ pub(super) async fn apply_snapshot(
         .latest_for_printer(tenant_id, &printer_id)
         .await
         .map_err(repository_status)?;
-    let printer = fence_printer_nozzle_system(state.sessions(), tenant_id, printer).await;
     let serial_number = printer.printer.serial_number.clone();
     state
         .publish_printer_event(
             tenant_id,
             PrinterEvent::PrinterSnapshot {
-                printer: Box::new(printer_event_printer(printer, materials)),
+                printer: Box::new(project_live_printer(state.sessions(), printer, materials).await),
             },
         )
         .await;

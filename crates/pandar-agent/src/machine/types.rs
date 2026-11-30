@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 
 use pandar_core::{
     BambuDeviceFeatures, BambuNozzleSystem, PrinterCamera, PrinterCoolingSystem, PrinterFamily,
+    device_sync::BambuDeviceSync,
 };
 use pandar_protocol::agent::v1::{NozzleTemperature, PrinterSnapshot};
 use serde::{Deserialize, Serialize};
@@ -36,6 +37,7 @@ pub struct MachineSnapshot {
     pub device_features: Option<BambuDeviceFeatures>,
     pub device_features2: Option<BambuDeviceFeatures>,
     pub nozzle_system: Option<BambuNozzleSystem>,
+    pub bambu_device_sync: Option<BambuDeviceSync>,
     pub telemetry_authoritative: bool,
     pub printer_family: PrinterFamily,
 }
@@ -92,6 +94,9 @@ impl MachineSnapshot {
                 PrinterFamily::Moonraker => pandar_protocol::agent::v1::PrinterFamily::Moonraker,
             } as i32,
             nozzle_system: self.nozzle_system.map(pandar_protocol::proto_nozzle_system),
+            bambu_device_sync: self
+                .bambu_device_sync
+                .map(pandar_protocol::proto_device_sync),
             cooling_system: self
                 .cooling_system
                 .map(pandar_protocol::proto_cooling_system),

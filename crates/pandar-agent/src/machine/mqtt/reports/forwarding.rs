@@ -332,6 +332,7 @@ async fn mark_mqtt_offline(
         device_features: None,
         device_features2: None,
         nozzle_system: None,
+        bambu_device_sync: None,
         telemetry_authoritative: false,
         printer_family: pandar_core::PrinterFamily::BambuLab,
     };

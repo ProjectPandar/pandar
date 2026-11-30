@@ -122,6 +122,7 @@ pub(super) async fn exercise_printer_live_status(database: Database) {
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: false,
                 telemetry_authoritative: true,
             },

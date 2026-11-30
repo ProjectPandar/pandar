@@ -233,6 +233,7 @@ fn snapshot(serial: &str, name: &str, model: Option<&str>, state: &str) -> Machi
         device_features: None,
         device_features2: None,
         nozzle_system: None,
+        bambu_device_sync: None,
         telemetry_authoritative: true,
         printer_family: pandar_core::PrinterFamily::BambuLab,
     }
