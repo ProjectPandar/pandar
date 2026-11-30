@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use crate::repositories::LinkPrinterPayload;
 use crate::{
     AppState,
-    printer_events::{printer_event_printer, project_live_printer},
+    printer_events::project_live_printer,
     repositories::{DiagnosePrinterPayload, DiscoverPrintersPayload, UserRole},
     routes::{
         ApiError, auth,
@@ -148,7 +148,9 @@ pub(super) async fn delete_printer(
         )
         .await;
 
-    Ok(Json(printer_event_printer(printer, materials, None)))
+    Ok(Json(
+        project_live_printer(state.sessions(), printer, materials).await,
+    ))
 }
 
 pub(super) async fn refresh_printers(
