@@ -35,8 +35,8 @@
       <button type="button" class="m3-btn m3-btn-tonal xs" style="margin-left: auto" data-dc-id="btn-edit-printer"><i data-m-icon="edit"></i>编辑</button>
     </section>
 
-    <!-- 20dp 圆角实时摄像头预览 -->
-    <section class="camera-box" data-dc-id="detail-camera">
+    <!-- 20dp 圆角摄像头预览（默认待开启 · 手动触发拉流，支持断流自动重试） -->
+    <section class="camera-box" data-cam-widget data-initial-stream-state="idle" data-cam-name="摄像头" data-dc-id="detail-camera">
       <svg class="feed" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <linearGradient id="camg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2027"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>
@@ -52,10 +52,38 @@
         <rect x="138" y="124" width="44" height="3" fill="#c48a35"/>
         <circle cx="160" cy="70" r="2.5" fill="#ffb347"/>
       </svg>
+      <div class="cam-stage-overlay idle" data-cam-overlay="idle" data-dc-id="bambu-camera-idle">
+        <button type="button" class="cam-play-fab" data-cam-start aria-label="点击加载实时画面" data-dc-id="bambu-camera-start">
+          <i data-m-icon="play-arrow"></i>
+        </button>
+        <div class="cam-stage-title">点击加载实时摄像头画面</div>
+      </div>
+      <div class="cam-stage-overlay connecting" data-cam-overlay="connecting" hidden>
+        <span class="cam-white-spinner" aria-hidden="true"></span>
+        <div class="cam-stage-title">正在连接摄像头画面...</div>
+      </div>
+      <div class="cam-stage-overlay retrying" data-cam-overlay="retrying" hidden>
+        <span class="cam-retry-chip retrying"><span class="cam-mini-spin"></span>自动重试中 · 第 <span data-cam-retry-attempt>1/5</span> 次</span>
+        <div class="cam-stage-title">视频流中断，正在自动重连</div>
+        <div class="cam-stage-sub" data-cam-retry-countdown>将于 1s 后自动重连</div>
+        <div class="cam-stage-actions">
+          <button type="button" class="cam-tonal-btn" data-cam-retry-now><i data-m-icon="refresh"></i>立即重试</button>
+          <button type="button" class="cam-text-btn" data-cam-stop><i data-m-icon="videocam-off"></i>关闭画面</button>
+        </div>
+      </div>
+      <div class="cam-stage-overlay failed" data-cam-overlay="failed" hidden>
+        <span class="cam-retry-chip failed"><i data-m-icon="wifi-off"></i>已重试 <span data-cam-retry-attempt>5/5</span> 次</span>
+        <div class="cam-stage-title">无法连接摄像头视频流</div>
+        <div class="cam-stage-actions">
+          <button type="button" class="cam-tonal-btn" data-cam-retry-now><i data-m-icon="refresh"></i>重新连接</button>
+          <button type="button" class="cam-text-btn" data-cam-stop><i data-m-icon="videocam-off"></i>关闭画面</button>
+        </div>
+      </div>
       <div class="camera-top-bar">
-        <span class="camera-pill"><span class="live-dot"></span>LIVE · MJPEG</span>
-        <div style="display: inline-flex; gap: 6px">
-          <button type="button" class="camera-fab-mini" aria-label="画中画"><i data-m-icon="pip"></i></button>
+        <span class="camera-pill" data-cam-live-pill><span class="live-dot idle" data-cam-live-dot></span><span data-cam-live-label>摄像头 · 待开启</span></span>
+        <div style="display: inline-flex; gap: 6px" class="cam-top-actions" data-cam-top-actions hidden>
+          <button type="button" class="camera-fab-mini" data-cam-reload aria-label="重载画面"><i data-m-icon="refresh"></i></button>
+          <button type="button" class="camera-fab-mini" data-cam-stop aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
           <button type="button" class="camera-fab-mini" aria-label="全屏"><i data-m-icon="fullscreen"></i></button>
         </div>
       </div>
@@ -303,5 +331,6 @@
   </div>
 </div>
 <script src="icons.js"></script>
+<script src="camera-proto.js"></script>
 </body>
 </html>

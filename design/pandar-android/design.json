@@ -85,6 +85,14 @@
       "group": "printer-detail"
     },
     {
+      "id": "camera-stream-states",
+      "title": "摄像头 · 手动触发与重试状态",
+      "file": "camera-stream-states.html",
+      "width": 390,
+      "height": 1760,
+      "group": "printer-detail"
+    },
+    {
       "id": "printer-detail-homing",
       "title": "移动轴 Sheet & 归零确认",
       "file": "printer-detail-homing.html",

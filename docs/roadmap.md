@@ -39,6 +39,10 @@ Remaining acceptance work:
 
 ## Recently Completed
 
+- Optimized camera stream lifecycle, manual-start default, and network-error auto-retry across both Web (`frontend/`) and Android (`mobile/android/`), aligned with updated Paseo Design prototypes (`design/pandar-hub-frontend/camera-states.html` and `design/pandar-android/camera-stream-states.html`):
+  - **Manual trigger by default**: Inline printer detail camera previews on Web (`PrinterCameraFrame`) and Android (`PrinterCameraPreview`) start in a standby (`idle`) state without issuing `camera.mp4` / `camera.mjpeg` requests until explicitly triggered; Web's "View camera" modal (`DashboardCameraProvider`) continues treating dialog open as an explicit trigger.
+  - **Automatic backoff retry & visible UI status**: Both clients share a 5-state lifecycle (`idle` / `connecting` / `live` / `retrying` / `failed`) with bounded exponential backoff (`1 → 2 → 4 → 8 → 15s`, max 5 retries) on stream errors (such as `net::ERR_HTTP2_PROTOCOL_ERROR` or unexpected stream end), cleanly tearing down the broken media transport during countdown and remounting fresh on retry (with `_attempt` cache-busting on Web). Status badges/pills and overlays display live retry attempt counts (`2/5`), countdowns, error summaries, and immediate `Retry now` / `Reconnect` / `Reload` / `Close stream` actions (including unified fMP4 & MJPEG retry overlays in Android fullscreen).
+
 - Preserve printer-reported AMS and external spool color types in the Hub API and printer snapshot events, and return the color type and multi-color palette in Studio status.
 - Expose Snapmaker U1 filament vendor and subtype separately from the existing filament type and name in the Hub API and printer snapshot events.
 - Generate Android printer material DTOs in their own file to keep the printer client within the module size limit.

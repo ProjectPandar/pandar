@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>摄像头 · 手动触发与网络重试状态</title>
+<link rel="stylesheet" href="pandar.css">
+<link rel="stylesheet" href="extra.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="page min-h-svh w-full bg-background p-6" data-dc-id="camera-states-page">
+  <div class="mx-auto max-w-6xl space-y-5">
+
+    <!-- 顶部说明 -->
+    <header class="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4" data-dc-id="states-header">
+      <div>
+        <div class="text-xs font-medium text-muted-foreground">Pandar Web · 摄像头流重载与容错设计</div>
+        <h1 class="mt-1 text-xl font-semibold text-foreground">手动触发拉流与网络错误自动重试</h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+          默认不自动拉流（避免页面打开即占用连接或触发 HTTP/2 断流）；发生网络异常（如 <code class="font-mono text-xs">net::ERR_HTTP2_PROTOCOL_ERROR</code>）时自动指数退避重连，并在 UI 上清晰呈现重试状态与手动恢复入口。
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="cam-status-badge" data-state="idle"><span class="cam-status-dot"></span>待开启</span>
+        <span class="cam-status-badge" data-state="connecting"><span class="cam-status-dot"></span>连接中</span>
+        <span class="cam-status-badge" data-state="live"><span class="cam-status-dot"></span>实时</span>
+        <span class="cam-status-badge" data-state="retrying"><span class="cam-status-dot"></span>重试中</span>
+        <span class="cam-status-badge" data-state="failed"><span class="cam-status-dot"></span>连接失败</span>
+      </div>
+    </header>
+
+    <!-- 策略摘要 -->
+    <section class="cam-spec-strip" data-dc-id="states-policy">
+      <div class="cam-spec-pill">
+        <div class="text-xs font-medium text-muted-foreground">默认策略</div>
+        <div class="mt-1 text-sm font-semibold text-foreground">手动触发才开始拉流</div>
+        <div class="mt-0.5 text-xs text-muted-foreground">内联卡片默认待开启；弹窗点击「查看摄像头」视为显式触发</div>
+      </div>
+      <div class="cam-spec-pill">
+        <div class="text-xs font-medium text-muted-foreground">自动重试退避</div>
+        <div class="mt-1 text-sm font-semibold text-foreground">最多 5 次 · 1→2→4→8→15s</div>
+        <div class="mt-0.5 text-xs text-muted-foreground">覆盖 ERR_HTTP2_PROTOCOL_ERROR、网络断开、卡死与流异常结束</div>
+      </div>
+      <div class="cam-spec-pill">
+        <div class="text-xs font-medium text-muted-foreground">重载防复用</div>
+        <div class="mt-1 text-sm font-semibold text-foreground">重建媒体流 + 时间戳参数</div>
+        <div class="mt-0.5 text-xs text-muted-foreground">每次重试附加 <code class="font-mono">_attempt</code> 避开坏连接缓存，不污染上游参数</div>
+      </div>
+      <div class="cam-spec-pill">
+        <div class="text-xs font-medium text-muted-foreground">用户可控操作</div>
+        <div class="mt-1 text-sm font-semibold text-foreground">立即重试 · 手动重载 · 关闭画面</div>
+        <div class="mt-0.5 text-xs text-muted-foreground">随时跳过倒计时立即重连，或关闭画面立即释放代理与设备连接</div>
+      </div>
+    </section>
+
+    <!-- 五大状态静态矩阵 -->
+    <section class="cam-state-matrix" data-dc-id="states-matrix">
+
+      <!-- 状态 1：待开启（默认） -->
+      <article class="rounded-md border border-border bg-card p-4" data-dc-id="state-card-idle">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-foreground">① 待开启（默认）</span>
+            <span class="text-xs text-muted-foreground">· 摄像头</span>
+          </div>
+          <span class="cam-status-badge" data-state="idle"><span class="cam-status-dot"></span>待开启</span>
+        </div>
+        <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+          <div class="cam-overlay idle">
+            <button type="button" class="cam-play-trigger" aria-label="开启实时画面">
+              <span class="cam-play-circle"><i data-icon="play"></i></span>
+              <span class="cam-overlay-title">点击加载实时画面</span>
+            </button>
+          </div>
+          <div class="absolute inset-x-3 bottom-3 z-20 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
+            <div class="flex items-center justify-between gap-2"><span class="font-medium">benchy.3mf</span><span>62% · 层数 128/212 · 剩余 1 小时 12 分钟</span></div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/25"><div class="h-full rounded-full bg-white" style="width:62%"></div></div>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-muted-foreground">页面加载或切换打印机后不发起 camera.mp4 / camera.mjpeg 请求，点击中间播放按钮后开始拉流。</p>
+      </article>
+
+      <!-- 状态 2：连接中 -->
+      <article class="rounded-md border border-border bg-card p-4" data-dc-id="state-card-connecting">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-foreground">② 连接中</span>
+            <span class="text-xs text-muted-foreground">· 摄像头</span>
+          </div>
+          <span class="cam-status-badge" data-state="connecting"><i data-icon="loader-circle" class="cam-spin"></i>连接中...</span>
+        </div>
+        <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+          <div class="cam-overlay connecting">
+            <div class="cam-spinner-ring" aria-hidden="true"></div>
+            <div class="cam-overlay-title">正在连接摄像头画面...</div>
+            <p class="cam-overlay-sub">正在等待设备推送视频首帧</p>
+            <div class="cam-overlay-actions">
+              <button type="button" class="cam-overlay-btn ghost"><i data-icon="video-off"></i>取消</button>
+            </div>
+          </div>
+          <div class="cam-actions-bar">
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="关闭画面"><i data-icon="video-off"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="全屏"><i data-icon="maximize"></i></button>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-muted-foreground">点击播放或手动重载后展示缓冲状态，可随时取消并返回待开启态。</p>
+      </article>
+
+      <!-- 状态 3：实时播放中 -->
+      <article class="rounded-md border border-border bg-card p-4" data-dc-id="state-card-live">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-foreground">③ 实时播放</span>
+            <span class="text-xs text-muted-foreground">· 新增重载与关闭按钮</span>
+          </div>
+          <span class="cam-status-badge" data-state="live"><span class="cam-status-dot"></span>实时</span>
+        </div>
+        <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+          <svg class="absolute inset-0 size-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <linearGradient id="stcamg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2027"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>
+              <radialGradient id="stcaml" cx="0.5" cy="0.55" r="0.55"><stop offset="0" stop-color="#4a5568" stop-opacity="0.9"/><stop offset="1" stop-color="#1a2029" stop-opacity="0"/></radialGradient>
+            </defs>
+            <rect width="320" height="180" fill="url(#stcamg)"/><rect width="320" height="180" fill="url(#stcaml)"/>
+            <rect x="70" y="22" width="180" height="130" rx="3" fill="none" stroke="#3a414b" stroke-width="2"/>
+            <rect x="74" y="60" width="172" height="6" rx="2" fill="#4b5360"/><rect x="150" y="56" width="20" height="16" rx="2" fill="#5d6673"/>
+            <rect x="90" y="128" width="140" height="8" rx="1" fill="#2f353d"/>
+            <path d="M140 128 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/><rect x="138" y="126" width="44" height="3" fill="#c48a35"/>
+            <circle cx="160" cy="72" r="2.5" fill="#ffb347"/>
+          </svg>
+          <div class="cam-actions-bar">
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="重载画面" title="重载画面"><i data-icon="rotate-cw"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="关闭画面" title="关闭画面"><i data-icon="video-off"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="画中画" title="画中画"><i data-icon="picture-in-picture-2"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="全屏" title="全屏"><i data-icon="maximize"></i></button>
+          </div>
+          <div class="absolute inset-x-3 bottom-3 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
+            <div class="flex items-center justify-between gap-2"><span class="font-medium">benchy.3mf</span><span>62% · 层数 128/212 · 剩余 1 小时 12 分钟</span></div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/25"><div class="h-full rounded-full bg-white" style="width:62%"></div></div>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-muted-foreground">画面右上角提供手动重载（刷新）与关闭画面（释放连接）快捷按钮，与画中画、全屏并列。</p>
+      </article>
+
+      <!-- 状态 4：网络异常 · 自动重试中 -->
+      <article class="rounded-md border border-border bg-card p-4" data-dc-id="state-card-retrying">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-foreground">④ 网络错误 · 自动重试中</span>
+            <span class="text-xs text-muted-foreground">· 指数退避</span>
+          </div>
+          <span class="cam-status-badge" data-state="retrying"><i data-icon="refresh-cw" class="cam-spin"></i>重试中 (2/5)</span>
+        </div>
+        <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+          <svg class="absolute inset-0 size-full opacity-35" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="320" height="180" fill="#13171e"/>
+            <rect x="70" y="22" width="180" height="130" rx="3" fill="none" stroke="#3a414b" stroke-width="2"/>
+            <path d="M140 128 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/>
+          </svg>
+          <div class="cam-overlay retrying">
+            <span class="cam-overlay-badge retrying"><i data-icon="refresh-cw" class="cam-spin"></i>自动重试中 · 第 2/5 次</span>
+            <div class="cam-overlay-title">视频流连接中断，正在尝试恢复</div>
+            <p class="cam-overlay-sub">将于 <strong>3s</strong> 后自动重连</p>
+            <span class="cam-overlay-code"><i data-icon="wifi-off" class="size-3"></i>网络协议异常（camera.mp4 中断）</span>
+            <div class="cam-overlay-actions">
+              <button type="button" class="cam-overlay-btn primary"><i data-icon="rotate-cw"></i>立即重试</button>
+              <button type="button" class="cam-overlay-btn ghost"><i data-icon="video-off"></i>关闭画面</button>
+            </div>
+          </div>
+          <div class="cam-actions-bar">
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="关闭画面"><i data-icon="video-off"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="全屏"><i data-icon="maximize"></i></button>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-muted-foreground">头部状态徽章与画面蒙层同步展示重试进度（2/5）与倒计时，支持跳过倒计时「立即重试」或「关闭画面」。</p>
+      </article>
+
+      <!-- 状态 5：重试耗尽 · 连接失败 -->
+      <article class="rounded-md border border-border bg-card p-4" data-dc-id="state-card-failed">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-foreground">⑤ 连接失败（重试耗尽）</span>
+            <span class="text-xs text-muted-foreground">· 等待手动恢复</span>
+          </div>
+          <span class="cam-status-badge" data-state="failed"><span class="cam-status-dot"></span>连接失败</span>
+        </div>
+        <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+          <div class="cam-overlay failed">
+            <span class="cam-overlay-badge failed"><i data-icon="triangle-alert"></i>已重试 5/5 次</span>
+            <div class="cam-overlay-title">摄像头连接失败</div>
+            <p class="cam-overlay-sub">连续重试仍无法恢复视频流，请检查网络代理或打印机摄像头状态</p>
+            <span class="cam-overlay-code"><i data-icon="wifi-off" class="size-3"></i>网络协议异常（camera.mp4 中断）</span>
+            <div class="cam-overlay-actions">
+              <button type="button" class="cam-overlay-btn primary"><i data-icon="rotate-cw"></i>重新连接</button>
+              <button type="button" class="cam-overlay-btn ghost"><i data-icon="video-off"></i>关闭画面</button>
+            </div>
+          </div>
+          <div class="cam-actions-bar">
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="关闭画面"><i data-icon="video-off"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="全屏"><i data-icon="maximize"></i></button>
+          </div>
+        </div>
+        <p class="mt-2 text-xs text-muted-foreground">达到最大自动重试次数后停止后台轮询，避免持续报错；点击「重新连接」将重置计数重新拉流。</p>
+      </article>
+
+      <!-- 交互式状态沙盒 -->
+      <article class="rounded-md border border-border bg-card p-4" data-cam-widget data-initial-stream-state="idle" data-dc-id="state-card-sandbox">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-foreground">交互体验沙盒</span>
+            <span class="text-xs text-muted-foreground">· 点击下方按钮体验完整流转</span>
+          </div>
+          <span class="cam-status-badge" data-state="idle" data-cam-stream-badge><span class="cam-status-dot"></span><span data-cam-stream-badge-text>待开启</span></span>
+        </div>
+        <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+          <svg class="absolute inset-0 size-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="320" height="180" fill="#141922"/>
+            <rect x="70" y="22" width="180" height="130" rx="3" fill="none" stroke="#3a414b" stroke-width="2"/>
+            <rect x="74" y="60" width="172" height="6" rx="2" fill="#4b5360"/><rect x="150" y="56" width="20" height="16" rx="2" fill="#5d6673"/>
+            <rect x="90" y="128" width="140" height="8" rx="1" fill="#2f353d"/>
+            <path d="M140 128 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/>
+            <circle cx="160" cy="72" r="2.5" fill="#ffb347"/>
+          </svg>
+          <!-- Idle -->
+          <div class="cam-overlay idle" data-cam-overlay="idle">
+            <button type="button" class="cam-play-trigger" data-cam-start aria-label="开启实时画面">
+              <span class="cam-play-circle"><i data-icon="play"></i></span>
+              <span class="cam-overlay-title">点击加载实时画面</span>
+            </button>
+          </div>
+          <!-- Connecting -->
+          <div class="cam-overlay connecting" data-cam-overlay="connecting" hidden>
+            <div class="cam-spinner-ring" aria-hidden="true"></div>
+            <div class="cam-overlay-title">正在连接摄像头画面...</div>
+            <div class="cam-overlay-actions">
+              <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>取消</button>
+            </div>
+          </div>
+          <!-- Retrying -->
+          <div class="cam-overlay retrying" data-cam-overlay="retrying" hidden>
+            <span class="cam-overlay-badge retrying"><i data-icon="refresh-cw" class="cam-spin"></i>自动重试中 · 第 <span data-cam-retry-attempt>1/5</span> 次</span>
+            <div class="cam-overlay-title">视频流连接中断，正在尝试恢复</div>
+            <p class="cam-overlay-sub" data-cam-retry-countdown>1s 后自动重连</p>
+            <span class="cam-overlay-code" data-cam-retry-error>net::ERR_HTTP2_PROTOCOL_ERROR on camera.mp4</span>
+            <div class="cam-overlay-actions">
+              <button type="button" class="cam-overlay-btn primary" data-cam-retry-now><i data-icon="rotate-cw"></i>立即重试</button>
+              <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>关闭画面</button>
+            </div>
+          </div>
+          <!-- Failed -->
+          <div class="cam-overlay failed" data-cam-overlay="failed" hidden>
+            <span class="cam-overlay-badge failed"><i data-icon="triangle-alert"></i>已重试 <span data-cam-retry-attempt>5/5</span> 次</span>
+            <div class="cam-overlay-title">摄像头连接失败</div>
+            <p class="cam-overlay-sub">连续重试仍无法恢复视频流，请检查网络或打印机状态</p>
+            <div class="cam-overlay-actions">
+              <button type="button" class="cam-overlay-btn primary" data-cam-retry-now><i data-icon="rotate-cw"></i>重新连接</button>
+              <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>关闭画面</button>
+            </div>
+          </div>
+          <div class="cam-actions-bar" data-cam-actions hidden>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" data-cam-reload aria-label="重载画面"><i data-icon="rotate-cw"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" data-cam-stop aria-label="关闭画面"><i data-icon="video-off"></i></button>
+            <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90" aria-label="全屏"><i data-icon="maximize"></i></button>
+          </div>
+        </div>
+        <div class="cam-demo-toolbar mt-2">
+          <button type="button" class="btn btn-outline btn-sm" data-cam-start><i data-icon="play"></i>手动开启</button>
+          <button type="button" class="btn btn-outline btn-sm" data-cam-sim-error><i data-icon="wifi-off"></i>模拟 HTTP/2 断流</button>
+          <button type="button" class="btn btn-outline btn-sm" data-cam-sim-exhaust><i data-icon="triangle-alert"></i>模拟重试耗尽</button>
+          <button type="button" class="btn btn-outline btn-sm" data-cam-sim-recover><i data-icon="check"></i>模拟恢复</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-cam-stop><i data-icon="video-off"></i>关闭</button>
+        </div>
+      </article>
+
+    </section>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="camera-proto.js"></script>
+</body>
+</html>

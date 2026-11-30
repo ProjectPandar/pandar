@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "nextNumber": 7,
+  "nextNumber": 9,
   "comments": [
     {
       "id": "c-b4f75de4ab4c",
@@ -143,6 +143,54 @@
       "sentAt": 1795866580379,
       "resolvedAt": 1795866788828,
       "resolution": "收紧侧边栏导航间距：顶层菜单高度 40px→34px、间距 4px→2px，子菜单项高度 36px→30px、间距 2px→1px，分组标题高度与缩进同步压缩。"
+    },
+    {
+      "id": "c-be68a35a6a17",
+      "number": 7,
+      "body": "不需要显示按需建立摄像头连接，减少网络占用这行话",
+      "anchor": {
+        "artboardId": "camera-states",
+        "dcId": "state-card-idle",
+        "path": "body > div:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > article:nth-of-type(1)",
+        "tag": "article",
+        "text": "① 待开启（默认） · 摄像头 待开启 点击加载实时画面 按需建立摄像头连接，减少网络占用 benchy.3mf 62% · 层数 128/212 · 剩余 1 小时 12 分钟 页面加载或切换打印机后不发起 camera.mp4 / camera.mjpeg 请求，点击中间播放按钮后开始拉流。",
+        "html": "<article class=\"rounded-md border border-border bg-card p-4\" data-dc-id=\"state-card-idle\">\n        <div class=\"mb-2 flex items-center justify-between gap-2\">\n          <div class=\"flex items-center gap-2\">\n            <span class=\"text-xs font-semibold text-foreground\">① 待开启（默认）</span>\n            <span class=\"text-xs text-muted-foreground\">· 摄像头</span>\n          </div>\n          <span class=\"cam-status-badge\" data-state=\"idle\"><span class=\"cam-status-dot\"></span>待开启</span>\n        </div>\n        <div class=\"relative aspect-video w-full overflow-hidden rounded-md bg-black\">\n          <div class=\"cam-overlay idle\">\n            <button type=\"button\" class=\"cam-play-trigger\" aria-label=\"开启实时画面\">\n              <span class=\"cam-play-circle\"><svg class=\"lucide lucide-play \" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"6 3 20 12 6 21 6 3\"></polygon></svg></span>\n              <span class=\"cam-overlay-title\">点击加载实时画面</span>\n            </button>\n            <p class=\"cam-overlay-sub\">按需建立摄像头连接，减少网络占用</p>\n          </div>\n          <div class=\"absolute inset-x-3 bottom-3 z-20 rounded",
+        "rect": {
+          "x": 24,
+          "y": 248,
+          "width": 686,
+          "height": 456.4583435058594
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1796031532402,
+      "sentAt": 1796031537795,
+      "resolvedAt": 1796031573920,
+      "resolution": "已移除待开启占位中的「按需建立摄像头连接，减少网络占用」副标题文案（同步清理 Web 与 Android 各画板）。"
+    },
+    {
+      "id": "c-2abc1479b85a",
+      "number": 8,
+      "body": "退避序列不需要写出来",
+      "anchor": {
+        "artboardId": "camera-states",
+        "dcId": "state-card-retrying",
+        "path": "body > div:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > article:nth-of-type(4)",
+        "tag": "article",
+        "text": "④ 网络错误 · 自动重试中 · 指数退避 重试中 (2/5) 自动重试中 · 第 2/5 次 视频流连接中断，正在尝试恢复 将于 3s 后自动重连（退避序列 1s → 2s → 4s → 8s → 15s） 网络协议异常（camera.mp4 中断） 立即重试 关闭画面 头部状态徽章与画面蒙层同步展示重试进度（2/5）与倒计时，支持跳过倒计时「立即重试」或「关闭画面」。",
+        "html": "<article class=\"rounded-md border border-border bg-card p-4\" data-dc-id=\"state-card-retrying\">\n        <div class=\"mb-2 flex items-center justify-between gap-2\">\n          <div class=\"flex items-center gap-2\">\n            <span class=\"text-xs font-semibold text-foreground\">④ 网络错误 · 自动重试中</span>\n            <span class=\"text-xs text-muted-foreground\">· 指数退避</span>\n          </div>\n          <span class=\"cam-status-badge\" data-state=\"retrying\"><svg class=\"lucide lucide-refresh-cw cam-spin\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"></path><path d=\"M21 3v5h-5\"></path><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"></path><path d=\"M8 16H3v5\"></path></svg>重试中 (2/5)</span>\n        </div>\n        <div class=\"relative aspect-video w-full overflow-hidden rounded-md bg-black\">\n          <svg class=\"absolute inset-0 size-full opacity-35\" viewBox=\"0 0 320 180\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\">\n            <rect width=\"320\" height=\"180\" fill=\"#13171e\"></rect>\n            <rect x=\"70\" y=\"22\" width=\"180\" hei",
+        "rect": {
+          "x": 730,
+          "y": 724.4583740234375,
+          "width": 686,
+          "height": 456.4583435058594
+        }
+      },
+      "status": "resolved",
+      "createdAt": 1796031627275,
+      "sentAt": 1796031628865,
+      "resolvedAt": 1796031647205,
+      "resolution": "已移除重试蒙层中的「（退避序列 1s → 2s → 4s → 8s → 15s）」，仅保留简洁的倒计时提示「将于 3s 后自动重连」。"
     }
   ]
 }

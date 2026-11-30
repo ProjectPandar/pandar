@@ -160,7 +160,7 @@
                     <button type="button" class="cam-touch-pill" aria-pressed="true" data-cam-touch-toggle data-dc-id="camera-touch-toggle">
                       <i data-icon="pointer"></i><span data-touch-label>触摸已开启</span>
                     </button>
-                    <span class="inline-flex items-center gap-1"><i data-icon="wifi" class="size-3.5"></i>实时</span>
+                    <span class="cam-status-badge" data-state="live" data-cam-stream-badge data-dc-id="camera-stream-badge"><span class="cam-status-dot"></span><span data-cam-stream-badge-text>实时</span></span>
                   </div>
                 </div>
 
@@ -233,10 +233,36 @@
                     </div>
                   </div>
 
-                  <!-- 右上角浮层按钮（触摸屏时隐藏画中画，保留全屏） -->
-                  <div class="absolute right-3 top-3 flex gap-2" data-dc-id="camera-actions">
-                    <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="画中画" data-cam-pip hidden><i data-icon="picture-in-picture-2"></i></button>
-                    <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏"><i data-icon="maximize"></i></button>
+                  <!-- 占位与重连浮层（点击右上角关闭画面可回到待开启态） -->
+                  <div class="cam-overlay idle" data-cam-overlay="idle" hidden>
+                    <button type="button" class="cam-play-trigger" data-cam-start aria-label="点击加载实时画面">
+                      <span class="cam-play-circle"><i data-icon="play"></i></span>
+                      <span class="cam-overlay-title">点击加载实时画面</span>
+                    </button>
+                  </div>
+                  <div class="cam-overlay connecting" data-cam-overlay="connecting" hidden>
+                    <div class="cam-spinner-ring" aria-hidden="true"></div>
+                    <div class="cam-overlay-title">正在连接摄像头画面...</div>
+                    <div class="cam-overlay-actions">
+                      <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>取消</button>
+                    </div>
+                  </div>
+                  <div class="cam-overlay retrying" data-cam-overlay="retrying" hidden>
+                    <span class="cam-overlay-badge retrying"><i data-icon="refresh-cw" class="cam-spin"></i>自动重试中 · 第 <span data-cam-retry-attempt>1/5</span> 次</span>
+                    <div class="cam-overlay-title">视频流连接中断，正在尝试恢复</div>
+                    <p class="cam-overlay-sub" data-cam-retry-countdown>1s 后自动重连</p>
+                    <div class="cam-overlay-actions">
+                      <button type="button" class="cam-overlay-btn primary" data-cam-retry-now><i data-icon="rotate-cw"></i>立即重试</button>
+                      <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>关闭画面</button>
+                    </div>
+                  </div>
+
+                  <!-- 右上角浮层按钮（新增重载 + 关闭画面；触摸屏时隐藏画中画，保留全屏） -->
+                  <div class="cam-actions-bar" data-cam-actions data-dc-id="camera-actions">
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-reload aria-label="重载画面" title="重载画面"><i data-icon="rotate-cw"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-stop aria-label="关闭画面" title="关闭画面"><i data-icon="video-off"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="画中画" data-cam-pip hidden><i data-icon="picture-in-picture-2"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏"><i data-icon="maximize"></i></button>
                   </div>
                 </div>
 

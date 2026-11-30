@@ -27,6 +27,13 @@
       "group": "devices"
     },
     {
+      "id": "camera-states",
+      "title": "摄像头 · 手动触发与网络重试状态",
+      "file": "camera-states.html",
+      "width": 1440,
+      "group": "devices"
+    },
+    {
       "id": "jobs",
       "title": "任务",
       "file": "jobs.html",

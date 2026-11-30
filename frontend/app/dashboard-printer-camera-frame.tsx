@@ -2,9 +2,14 @@
 
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { MaximizeIcon, PictureInPicture2Icon, WifiIcon } from 'lucide-react'
+import { MaximizeIcon, PictureInPicture2Icon, RotateCwIcon, VideoOffIcon } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import {
+  CameraStreamOverlays,
+  CameraStreamStatusBadge,
+  useCameraStreamLifecycle,
+} from './dashboard-printer-camera-stream'
 import {
   CameraSwitcher,
   CameraTouchSurface,
@@ -18,7 +23,7 @@ import { formatLayers, formatRemaining } from './job-format'
 
 const INACTIVE_GCODE_STATES = new Set(['IDLE', 'FINISH', 'FAILED', 'OFFLINE'])
 
-/** Inline camera of the selected printer with dynamic multi-camera switching and touch input. */
+/** Inline camera of the selected printer with manual start, auto-retry, multi-camera switching, and touch input. */
 export function PrinterCameraFrame({ printer }: { printer: Printer }) {
   const t = useTranslations('inventory')
   const tPrint = useTranslations('printMonitor')
@@ -28,10 +33,16 @@ export function PrinterCameraFrame({ printer }: { printer: Printer }) {
   const { cameras, selectedCamera, selectCamera } = usePrinterCameras(printer)
   const { armed, setArmed } = useDefaultTouchArmed(true)
   const [touchStatus, setTouchStatus] = useState<string | null>(null)
+  const stream = useCameraStreamLifecycle({
+    resetKey: printer.id,
+    cameraKey: selectedCamera?.id ?? 'default',
+    autoStart: false,
+  })
 
   const touchSupported = selectedCamera?.touch_supported === true
   const pictureInPictureSupported =
     !touchSupported &&
+    stream.isTransportActive &&
     typeof document !== 'undefined' &&
     document.pictureInPictureEnabled &&
     typeof HTMLVideoElement !== 'undefined' &&
@@ -90,52 +101,94 @@ export function PrinterCameraFrame({ printer }: { printer: Printer }) {
               }}
             />
           ) : null}
-          <span className="inline-flex items-center gap-1">
-            <WifiIcon className="size-3.5" />
-            {t('cameraLive')}
-          </span>
+          <CameraStreamStatusBadge state={stream.state} />
         </div>
       </div>
 
       <div ref={frameRef} className="relative aspect-video w-full overflow-hidden rounded-md bg-black">
-        {touchSupported && selectedCamera ? (
-          <CameraTouchSurface
-            armed={armed}
-            camera={selectedCamera}
-            onStatusChange={setTouchStatus}
-            printer={printer}
-          />
-        ) : (
-          <CameraVideoElement camera={selectedCamera} printer={printer} videoRef={videoRef} />
-        )}
-        <div className="absolute right-3 top-3 flex gap-2">
-          {pictureInPictureSupported ? (
+        {stream.isTransportActive ? (
+          touchSupported && selectedCamera ? (
+            <CameraTouchSurface
+              armed={armed}
+              attempt={stream.state.epoch}
+              camera={selectedCamera}
+              onConnected={stream.handleConnected}
+              onStatusChange={setTouchStatus}
+              onStreamError={stream.handleStreamError}
+              printer={printer}
+            />
+          ) : (
+            <CameraVideoElement
+              attempt={stream.state.epoch}
+              camera={selectedCamera}
+              onConnected={stream.handleConnected}
+              onStreamError={stream.handleStreamError}
+              printer={printer}
+              videoRef={videoRef}
+            />
+          )
+        ) : null}
+
+        <CameraStreamOverlays
+          onRetryNow={stream.retryNow}
+          onStart={stream.start}
+          onStop={stream.stop}
+          state={stream.state}
+        />
+
+        {stream.state.phase !== 'idle' ? (
+          <div className="absolute right-3 top-3 z-20 flex gap-1.5">
             <Button
-              aria-label={t('cameraPictureInPicture')}
+              aria-label={t('cameraReload')}
               className="rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white dark:hover:bg-black/90"
-              onClick={() => void videoRef.current?.requestPictureInPicture()}
+              onClick={stream.reload}
               size="icon"
-              title={t('cameraPictureInPicture')}
+              title={t('cameraReload')}
               type="button"
               variant="ghost"
             >
-              <PictureInPicture2Icon className="size-4" />
+              <RotateCwIcon className="size-4" />
             </Button>
-          ) : null}
-          <Button
-            aria-label={t('cameraFullscreen')}
-            className="rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white dark:hover:bg-black/90"
-            onClick={() => void frameRef.current?.requestFullscreen()}
-            size="icon"
-            title={t('cameraFullscreen')}
-            type="button"
-            variant="ghost"
-          >
-            <MaximizeIcon className="size-4" />
-          </Button>
-        </div>
+            <Button
+              aria-label={t('cameraStop')}
+              className="rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white dark:hover:bg-black/90"
+              onClick={stream.stop}
+              size="icon"
+              title={t('cameraStop')}
+              type="button"
+              variant="ghost"
+            >
+              <VideoOffIcon className="size-4" />
+            </Button>
+            {pictureInPictureSupported ? (
+              <Button
+                aria-label={t('cameraPictureInPicture')}
+                className="rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white dark:hover:bg-black/90"
+                onClick={() => void videoRef.current?.requestPictureInPicture()}
+                size="icon"
+                title={t('cameraPictureInPicture')}
+                type="button"
+                variant="ghost"
+              >
+                <PictureInPicture2Icon className="size-4" />
+              </Button>
+            ) : null}
+            <Button
+              aria-label={t('cameraFullscreen')}
+              className="rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white dark:hover:bg-black/90"
+              onClick={() => void frameRef.current?.requestFullscreen()}
+              size="icon"
+              title={t('cameraFullscreen')}
+              type="button"
+              variant="ghost"
+            >
+              <MaximizeIcon className="size-4" />
+            </Button>
+          </div>
+        ) : null}
+
         {task ? (
-          <div className="absolute inset-x-3 bottom-3 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
+          <div className="absolute inset-x-3 bottom-3 z-20 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate font-medium">{task}</span>
               {summaryParts.length > 0 ? (

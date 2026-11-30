@@ -247,13 +247,13 @@
             </div>
 
             <div class="grid gap-4 xl:grid-cols-2">
-              <!-- 摄像头 + 控制 -->
-              <div class="rounded-md border border-border bg-card p-4" data-dc-id="detail-camera">
+              <!-- 摄像头 + 控制（默认手动触发拉流，支持断流自动重试） -->
+              <div class="rounded-md border border-border bg-card p-4" data-dc-id="detail-camera" data-cam-widget data-initial-stream-state="idle">
                 <div class="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
                   <span>摄像头</span>
-                  <span class="inline-flex items-center gap-1"><i data-icon="wifi" class="size-3.5"></i>实时</span>
+                  <span class="cam-status-badge" data-state="idle" data-cam-stream-badge data-dc-id="camera-stream-badge"><span class="cam-status-dot"></span><span data-cam-stream-badge-text>待开启</span></span>
                 </div>
-                <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
+                <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black" data-dc-id="camera-viewport">
                   <svg class="absolute inset-0 size-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
                     <defs>
                       <linearGradient id="camg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2027"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>
@@ -266,11 +266,49 @@
                     <path d="M140 128 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/><rect x="138" y="126" width="44" height="3" fill="#c48a35"/>
                     <circle cx="160" cy="72" r="2.5" fill="#ffb347"/>
                   </svg>
-                  <div class="absolute right-3 top-3 flex gap-2">
-                    <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="画中画"><i data-icon="picture-in-picture-2"></i></button>
-                    <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏"><i data-icon="maximize"></i></button>
+                  <!-- 默认手动触发占位（点击加载实时画面） -->
+                  <div class="cam-overlay idle" data-cam-overlay="idle" data-dc-id="camera-idle-overlay">
+                    <button type="button" class="cam-play-trigger" data-cam-start aria-label="点击加载实时画面" data-dc-id="camera-start-btn">
+                      <span class="cam-play-circle"><i data-icon="play"></i></span>
+                      <span class="cam-overlay-title">点击加载实时画面</span>
+                    </button>
                   </div>
-                  <div class="absolute inset-x-3 bottom-3 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
+                  <!-- 连接中 -->
+                  <div class="cam-overlay connecting" data-cam-overlay="connecting" hidden>
+                    <div class="cam-spinner-ring" aria-hidden="true"></div>
+                    <div class="cam-overlay-title">正在连接摄像头画面...</div>
+                    <div class="cam-overlay-actions">
+                      <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>取消</button>
+                    </div>
+                  </div>
+                  <!-- 自动重试中 -->
+                  <div class="cam-overlay retrying" data-cam-overlay="retrying" hidden>
+                    <span class="cam-overlay-badge retrying"><i data-icon="refresh-cw" class="cam-spin"></i>自动重试中 · 第 <span data-cam-retry-attempt>1/5</span> 次</span>
+                    <div class="cam-overlay-title">视频流连接中断，正在尝试恢复</div>
+                    <p class="cam-overlay-sub" data-cam-retry-countdown>1s 后自动重连</p>
+                    <span class="cam-overlay-code" data-cam-retry-error>net::ERR_HTTP2_PROTOCOL_ERROR on camera.mp4</span>
+                    <div class="cam-overlay-actions">
+                      <button type="button" class="cam-overlay-btn primary" data-cam-retry-now><i data-icon="rotate-cw"></i>立即重试</button>
+                      <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>关闭画面</button>
+                    </div>
+                  </div>
+                  <!-- 连接失败 -->
+                  <div class="cam-overlay failed" data-cam-overlay="failed" hidden>
+                    <span class="cam-overlay-badge failed"><i data-icon="triangle-alert"></i>已重试 <span data-cam-retry-attempt>5/5</span> 次</span>
+                    <div class="cam-overlay-title">摄像头连接失败</div>
+                    <p class="cam-overlay-sub">连续重试仍无法恢复，请检查网络或打印机状态</p>
+                    <div class="cam-overlay-actions">
+                      <button type="button" class="cam-overlay-btn primary" data-cam-retry-now><i data-icon="rotate-cw"></i>重新连接</button>
+                      <button type="button" class="cam-overlay-btn ghost" data-cam-stop><i data-icon="video-off"></i>关闭画面</button>
+                    </div>
+                  </div>
+                  <div class="cam-actions-bar" data-cam-actions hidden>
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-reload aria-label="重载画面" title="重载画面"><i data-icon="rotate-cw"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-stop aria-label="关闭画面" title="关闭画面"><i data-icon="video-off"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="画中画" title="画中画"><i data-icon="picture-in-picture-2"></i></button>
+                    <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏" title="全屏"><i data-icon="maximize"></i></button>
+                  </div>
+                  <div class="absolute inset-x-3 bottom-3 z-20 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
                     <div class="flex items-center justify-between gap-2"><span class="font-medium">benchy.3mf</span><span>62% · 层数 128/212 · 剩余 1 小时 12 分钟</span></div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/25" role="progressbar" aria-valuenow="62"><div class="h-full rounded-full bg-white" style="width:62%"></div></div>
                   </div>
@@ -426,5 +464,6 @@
   </div>
 </div>
 <script src="icons.js"></script>
+<script src="camera-proto.js"></script>
 </body>
 </html>

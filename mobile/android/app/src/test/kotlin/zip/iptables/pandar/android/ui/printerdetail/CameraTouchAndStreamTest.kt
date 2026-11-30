@@ -203,4 +203,64 @@ class CameraTouchAndStreamTest {
         assertEquals("cam-gui", guiState.selectedCamera?.id)
         assertEquals("camera.mjpeg?camera_id=cam-gui", guiState.cameraStreamUrl)
     }
+
+    @Test
+    fun `camera stream state requires manual start, backs off on network error, recovers, and fails after max retries`() {
+        var state = CameraStreamState()
+        assertEquals(CameraStreamPhase.Idle, state.phase)
+        assertEquals(false, state.isActiveTransport)
+
+        // Switching camera while idle does not auto-start streaming.
+        state = state.onCameraSwitched()
+        assertEquals(CameraStreamPhase.Idle, state.phase)
+        assertEquals(false, state.isActiveTransport)
+
+        // Manual start enters Connecting.
+        state = state.start()
+        assertEquals(CameraStreamPhase.Connecting, state.phase)
+        assertEquals(true, state.isActiveTransport)
+
+        // First network error enters Retrying (1/5, 1s backoff) and releases transport during countdown.
+        state = state.onStreamError("HTTP/2 protocol error")
+        assertEquals(CameraStreamPhase.Retrying, state.phase)
+        assertEquals(1, state.attempt)
+        assertEquals(1, state.secondsRemaining)
+        assertEquals(false, state.isActiveTransport)
+
+        // Countdown tick reaches 0 -> reconnecting transport becomes active with bumped epoch.
+        val epochBeforeReconnect = state.epoch
+        state = state.onRetryTick()
+        assertEquals(CameraStreamPhase.Retrying, state.phase)
+        assertEquals(true, state.reconnecting)
+        assertEquals(true, state.isActiveTransport)
+        assertEquals(epochBeforeReconnect + 1, state.epoch)
+
+        // Successful playback resets attempt counter and enters Live.
+        state = state.onConnected()
+        assertEquals(CameraStreamPhase.Live, state.phase)
+        assertEquals(0, state.attempt)
+        assertNull(state.errorMessage)
+
+        // Exhaust all 5 backoff attempts (1, 2, 4, 8, 15s), then fail.
+        for ((index, expectedDelay) in CAMERA_RETRY_BACKOFF_SECONDS.withIndex()) {
+            state = state.onStreamError("stream reset")
+            assertEquals(CameraStreamPhase.Retrying, state.phase)
+            assertEquals(index + 1, state.attempt)
+            assertEquals(expectedDelay, state.secondsRemaining)
+            state = state.retryNow()
+            assertEquals(true, state.isActiveTransport)
+        }
+        state = state.onStreamError("stream reset")
+        assertEquals(CameraStreamPhase.Failed, state.phase)
+        assertEquals(MAX_CAMERA_RETRIES, state.attempt)
+        assertEquals(false, state.isActiveTransport)
+
+        // Manual reconnect resets attempts; stop returns cleanly to Idle.
+        state = state.retryNow()
+        assertEquals(CameraStreamPhase.Connecting, state.phase)
+        assertEquals(0, state.attempt)
+        state = state.stop()
+        assertEquals(CameraStreamPhase.Idle, state.phase)
+        assertEquals(false, state.isActiveTransport)
+    }
 }

@@ -39,11 +39,11 @@
           </div>
         </div>
 
-        <!-- 摄像头 + 控制 -->
-        <div class="rounded-md border border-border bg-card p-4" data-dc-id="detail-camera">
+        <!-- 摄像头 + 控制（默认手动触发拉流） -->
+        <div class="rounded-md border border-border bg-card p-4" data-dc-id="detail-camera" data-cam-widget data-initial-stream-state="idle">
           <div class="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
             <span>摄像头</span>
-            <span class="inline-flex items-center gap-1"><i data-icon="wifi" class="size-3.5"></i>实时</span>
+            <span class="cam-status-badge" data-state="idle" data-cam-stream-badge><span class="cam-status-dot"></span><span data-cam-stream-badge-text>待开启</span></span>
           </div>
           <div class="relative aspect-video w-full overflow-hidden rounded-md bg-black">
             <svg class="absolute inset-0 size-full" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -58,11 +58,22 @@
               <path d="M140 128 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/><rect x="138" y="126" width="44" height="3" fill="#c48a35"/>
               <circle cx="160" cy="72" r="2.5" fill="#ffb347"/>
             </svg>
-            <div class="absolute right-3 top-3 flex gap-2">
-              <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="画中画"><i data-icon="picture-in-picture-2"></i></button>
-              <button type="button" class="btn btn-ghost btn-icon rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏"><i data-icon="maximize"></i></button>
+            <div class="cam-overlay idle" data-cam-overlay="idle">
+              <button type="button" class="cam-play-trigger" data-cam-start aria-label="点击加载实时画面">
+                <span class="cam-play-circle"><i data-icon="play"></i></span>
+                <span class="cam-overlay-title">点击加载实时画面</span>
+              </button>
             </div>
-            <div class="absolute inset-x-3 bottom-3 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
+            <div class="cam-overlay connecting" data-cam-overlay="connecting" hidden>
+              <div class="cam-spinner-ring" aria-hidden="true"></div>
+              <div class="cam-overlay-title">正在连接...</div>
+            </div>
+            <div class="cam-actions-bar" data-cam-actions hidden>
+              <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-reload aria-label="重载画面"><i data-icon="rotate-cw"></i></button>
+              <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" data-cam-stop aria-label="关闭画面"><i data-icon="video-off"></i></button>
+              <button type="button" class="btn btn-ghost btn-icon-sm rounded-md bg-black/70 text-white hover:bg-black/90 hover:text-white" aria-label="全屏"><i data-icon="maximize"></i></button>
+            </div>
+            <div class="absolute inset-x-3 bottom-3 z-20 rounded-md bg-black/55 px-3 py-2 text-xs text-white">
               <div class="flex items-center justify-between gap-2"><span class="font-medium">benchy.3mf</span><span>62%</span></div>
               <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/25"><div class="h-full rounded-full bg-white" style="width:62%"></div></div>
             </div>
@@ -200,5 +211,6 @@
   </div>
 </div>
 <script src="icons.js"></script>
+<script src="camera-proto.js"></script>
 </body>
 </html>

@@ -39,13 +39,13 @@
   <!-- 居中沉浸画面区 -->
   <main class="fs-stage" data-dc-id="fs-stage">
     <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
-      <span class="camera-pill" style="background: rgba(255,255,255,0.08)">
-        <span class="live-dot"></span>
+      <span class="camera-pill" style="background: rgba(255,255,255,0.08)" data-cam-live-pill>
+        <span class="live-dot" data-cam-live-dot></span>
         <span data-cam-live-label>LIVE · gui (MJPEG)</span>
       </span>
       <span class="m3-label-small" style="color: #94A3B8; display: inline-flex; align-items: center; gap: 4px">
         <i data-m-icon="screen-rotation" style="width: 14px; height: 14px"></i>
-        支持横屏放大触控
+        支持断流自动重试（fMP4 / MJPEG）
       </span>
     </div>
 
@@ -103,6 +103,27 @@
           </div>
         </div>
       </div>
+
+      <!-- 全屏通用连接 / 自动重试 / 失败浮层（fMP4 与 MJPEG 统一） -->
+      <div class="cam-stage-overlay connecting" data-cam-overlay="connecting" hidden>
+        <span class="cam-white-spinner" aria-hidden="true"></span>
+        <div class="cam-stage-title">正在连接全屏画面...</div>
+      </div>
+      <div class="cam-stage-overlay retrying" data-cam-overlay="retrying" hidden>
+        <span class="cam-retry-chip retrying"><span class="cam-mini-spin"></span>自动重试中 · 第 <span data-cam-retry-attempt>1/5</span> 次</span>
+        <div class="cam-stage-title">视频流中断，正在自动重连</div>
+        <div class="cam-stage-sub" data-cam-retry-countdown>将于 1s 后自动重连</div>
+        <div class="cam-stage-actions">
+          <button type="button" class="cam-tonal-btn" data-cam-retry-now><i data-m-icon="refresh"></i>立即重试</button>
+        </div>
+      </div>
+      <div class="cam-stage-overlay failed" data-cam-overlay="failed" hidden>
+        <span class="cam-retry-chip failed"><i data-m-icon="wifi-off"></i>已重试 <span data-cam-retry-attempt>5/5</span> 次</span>
+        <div class="cam-stage-title">无法连接摄像头视频流</div>
+        <div class="cam-stage-actions">
+          <button type="button" class="cam-tonal-btn" data-cam-retry-now><i data-m-icon="refresh"></i>重新连接</button>
+        </div>
+      </div>
     </div>
 
     <p class="m3-body-small" style="color: #94A3B8; text-align: center; padding: 0 12px">
@@ -118,10 +139,16 @@
     </div>
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: #94A3B8">
       <span>480×320 · 仅 Operator 以上角色可发送触屏事件</span>
-      <button type="button" class="fs-chip" style="height: 28px; padding: 0 10px" aria-label="刷新画面">
-        <i data-m-icon="refresh"></i>
-        <span>重连</span>
-      </button>
+      <div style="display: flex; align-items: center; gap: 6px">
+        <button type="button" class="fs-chip" style="height: 28px; padding: 0 10px" data-cam-sim-error aria-label="模拟断流">
+          <i data-m-icon="wifi-off"></i>
+          <span>模拟断流</span>
+        </button>
+        <button type="button" class="fs-chip" style="height: 28px; padding: 0 10px" data-cam-reload aria-label="刷新画面">
+          <i data-m-icon="refresh"></i>
+          <span>重连</span>
+        </button>
+      </div>
     </div>
   </section>
 
