@@ -4,20 +4,38 @@ use serde_json::json;
 
 #[test]
 fn mqtt_snapshot_forwards_raw_device_sync_inputs_independent_of_temperatures() {
-    let proto = snapshot_from_json(json!({"print": {
-        "printer_type": "  N10-ALT  ",
-        "home_flag": 4_294_967_295_u64,
-        "nozzle_diameter": "0.420",
-        "nozzle_type": "H00-N/A",
-        "flag3": -1,
-        "device": {"extruder": {"state": 0x8F732, "info": [
-            {"id": 1, "hnow": -1, "snow": 0xFFFF, "stat": 0xABCD_ABCD_u64, "info": 8},
-            {"id": 0, "hnow": 37, "snow": -1, "stat": -2, "info": 0}
-        ]}}
-    }}))
-    .into_proto(false);
+    let report = interpret_report(
+        &endpoint(),
+        json!({"print": {
+            "command": "push_status",
+            "msg": 0,
+            "gcode_state": "IDLE",
+            "bed_temper": 26,
+            "printer_type": "  N10-ALT  ",
+            "home_flag": 4_294_967_295_u64,
+            "nozzle_diameter": "0.420",
+            "nozzle_type": "H00-N/A",
+            "flag3": -1,
+            "device": {"extruder": {"state": 0x8F732, "info": [
+                {"id": 1, "hnow": -1, "snow": 0xFFFF, "stat": 0xABCD_ABCD_u64, "info": 8},
+                {"id": 0, "hnow": 37, "snow": -1, "stat": -2, "info": 0}
+            ]}}
+        }}),
+    );
+    assert!(
+        report.diagnostics.is_empty(),
+        "signed extruder sentinels must not fail snapshot decode: {:?}",
+        report.diagnostics
+    );
+    let proto = report.snapshot.unwrap().into_proto(false);
 
-    assert!(proto.nozzle_temperatures.is_empty());
+    assert!(proto.telemetry_authoritative);
+    assert_eq!(proto.state, "IDLE");
+    assert_eq!(proto.bed_temperature_celsius, "26");
+    assert_eq!(proto.nozzle_temperatures.len(), 1);
+    assert_eq!(proto.nozzle_temperatures[0].label, "L");
+    assert_eq!(proto.nozzle_temperatures[0].snow, Some(0xFFFF));
+    assert_eq!(proto.nozzle_temperatures[0].hnow, None);
     let sync = proto.bambu_device_sync.unwrap();
     assert_eq!(sync.printer_type.as_deref(), Some("  N10-ALT  "));
     assert_eq!(sync.home_flag, Some(4_294_967_295));
@@ -40,6 +58,12 @@ fn mqtt_snapshot_forwards_raw_device_sync_inputs_independent_of_temperatures() {
             (Some(0), Some(37), Some(-1), Some(-2), Some(0)),
         ]
     );
+
+    let no_temp_proto = snapshot_from_json(json!({"print": {
+        "device": {"extruder": {"state": -1, "info": [{"id": -1, "hnow": -1, "snow": -1}]}}
+    }}))
+    .into_proto(false);
+    assert!(no_temp_proto.nozzle_temperatures.is_empty());
 
     let partial = snapshot_from_json(json!({"print": {"nozzle_diameter": 0}}))
         .into_proto(false)

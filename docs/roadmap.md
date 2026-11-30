@@ -39,11 +39,11 @@ Remaining acceptance work:
 
 ## Recently Completed
 
+- Hub printer snapshots and generated clients expose raw Bambu device-sync inputs: current-session capability bits (including live feature-only `print.fun` updates), live model and legacy nozzle fields, extruder observations (preserving snapshot telemetry when firmware reports signed sentinel IDs/slots), and filament switch state. Slicers interpret the fields; Pandar does not infer nozzle volume, toolhead mapping, or filament routing from them. Next: consume these observations in slicer device sync.
+
 - Optimized camera stream lifecycle, manual-start default, and network-error auto-retry across both Web (`frontend/`) and Android (`mobile/android/`), aligned with updated Paseo Design prototypes (`design/pandar-hub-frontend/camera-states.html` and `design/pandar-android/camera-stream-states.html`):
   - **Manual trigger by default**: Inline printer detail camera previews on Web (`PrinterCameraFrame`) and Android (`PrinterCameraPreview`) start in a standby (`idle`) state without issuing `camera.mp4` / `camera.mjpeg` requests until explicitly triggered; Web's "View camera" modal (`DashboardCameraProvider`) continues treating dialog open as an explicit trigger.
   - **Automatic backoff retry & visible UI status**: Both clients share a 5-state lifecycle (`idle` / `connecting` / `live` / `retrying` / `failed`) with bounded exponential backoff (`1 → 2 → 4 → 8 → 15s`, max 5 retries) on stream errors (such as `net::ERR_HTTP2_PROTOCOL_ERROR` or unexpected stream end), cleanly tearing down the broken media transport during countdown and remounting fresh on retry (with `_attempt` cache-busting on Web). Status badges/pills and overlays display live retry attempt counts (`2/5`), countdowns, error summaries, and immediate `Retry now` / `Reconnect` / `Reload` / `Close stream` actions (including unified fMP4 & MJPEG retry overlays in Android fullscreen).
-
-- Hub printer snapshots and generated clients expose raw Bambu device-sync inputs: current-session capability bits, live model and legacy nozzle fields, extruder observations, and filament switch state. Slicers interpret the fields; Pandar does not infer nozzle volume, toolhead mapping, or filament routing from them. Next: consume these observations in slicer device sync.
 
 - Preserve printer-reported AMS and external spool color types in the Hub API and printer snapshot events, and return the color type and multi-color palette in Studio status.
 - Expose Snapmaker U1 filament vendor and subtype separately from the existing filament type and name in the Hub API and printer snapshot events.

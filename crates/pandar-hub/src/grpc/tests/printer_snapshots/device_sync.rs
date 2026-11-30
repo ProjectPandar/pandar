@@ -88,19 +88,37 @@ async fn device_sync_exposes_fun_only_for_the_current_capable_session() {
     )
     .await
     .unwrap();
+    let PrinterEvent::PrinterSnapshot { printer } =
+        tokio::time::timeout(std::time::Duration::from_secs(1), receiver.recv())
+            .await
+            .expect("feature-only update must publish printer snapshot")
+            .unwrap()
+    else {
+        panic!("expected printer snapshot")
+    };
+    assert_eq!(serde_json::to_value(printer).unwrap()["bambu_fun"], "0");
+
     handle_event(
         &state,
         tenant_id,
         agent_id,
         replacement,
-        snapshot_event(tenant_id, agent_id, input),
+        device_features_event(tenant_id, agent_id, "SYNC-FUN-SERIAL", None),
     )
     .await
     .unwrap();
-    let PrinterEvent::PrinterSnapshot { printer } = receiver.recv().await.unwrap() else {
+    let PrinterEvent::PrinterSnapshot { printer } =
+        tokio::time::timeout(std::time::Duration::from_secs(1), receiver.recv())
+            .await
+            .expect("feature invalidation must publish printer snapshot")
+            .unwrap()
+    else {
         panic!("expected printer snapshot")
     };
-    assert_eq!(serde_json::to_value(printer).unwrap()["bambu_fun"], "0");
+    assert_eq!(
+        serde_json::to_value(printer).unwrap()["bambu_fun"],
+        Value::Null
+    );
 }
 
 #[tokio::test]
