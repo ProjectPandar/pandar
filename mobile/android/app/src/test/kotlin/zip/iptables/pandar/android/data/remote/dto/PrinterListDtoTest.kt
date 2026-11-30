@@ -81,4 +81,31 @@ class PrinterListDtoTest {
         assertEquals("ams", materials.activeTray?.kind)
         assertEquals(24, materials.activeTray?.globalTrayId)
     }
+
+    @Test fun parses_dynamic_multi_cameras_with_touch_capability() {
+        val json = """
+        {"printers":[{
+          "id":"p-u1","tenant_id":"t1","agent_id":"a1","serial_number":"U1-SN","printer_family":"moonraker",
+          "name":"Index U1","model":"Snapmaker U1","compatibility":$UNKNOWN_PRINTER_COMPATIBILITY_JSON,"status":"idle",
+          "last_seen_at":"2026-11-30T10:00:00Z","created_at":"2026-11-30T00:00:00Z",
+          "chamber_light_on":true,
+          "cameras":[
+            {"id":"cam-case-uuid","name":"case","aspect_ratio":"16:9","touch_supported":false},
+            {"id":"cam-gui-uuid","name":"gui","aspect_ratio":"480:320","touch_supported":true}
+          ],
+          "materials":null
+        }]}
+        """.trimIndent()
+
+        val printer = appJson.decodeFromString<PrinterListDto>(json).printers.single().toDomain()
+        assertEquals(2, printer.cameras.size)
+        assertEquals("cam-case-uuid", printer.cameras[0].id)
+        assertEquals("case", printer.cameras[0].name)
+        assertEquals("16:9", printer.cameras[0].aspectRatio)
+        assertEquals(false, printer.cameras[0].touchSupported)
+        assertEquals("cam-gui-uuid", printer.cameras[1].id)
+        assertEquals("gui", printer.cameras[1].name)
+        assertEquals("480:320", printer.cameras[1].aspectRatio)
+        assertEquals(true, printer.cameras[1].touchSupported)
+    }
 }

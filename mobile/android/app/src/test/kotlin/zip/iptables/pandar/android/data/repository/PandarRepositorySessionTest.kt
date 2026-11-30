@@ -41,6 +41,7 @@ import zip.iptables.pandar.android.data.remote.dto.AgentsListDto
 import zip.iptables.pandar.android.data.remote.dto.ArtifactMetadataPreviewResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuditEventListResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuthStatusResponseDto
+import zip.iptables.pandar.android.data.remote.dto.CameraTouchRequestDto
 import zip.iptables.pandar.android.data.remote.dto.ClearJobsOutcomeDto
 import zip.iptables.pandar.android.data.remote.dto.CommandResponseDto
 import zip.iptables.pandar.android.data.remote.dto.CommandStatusDto
@@ -351,6 +352,12 @@ private open class ImmediateApi : PandarApi {
     override suspend fun updatePrinter(tenant: String, printer: String, body: UpdatePrinterRequestDto): PrinterDto = unsupported()
     override suspend fun deletePrinter(tenant: String, printer: String): PrinterDto = unsupported()
     override suspend fun refreshPrinterMaterials(tenant: String, printer: String): CommandResponseDto = unsupported()
+    override suspend fun sendCameraTouch(
+        tenant: String,
+        printer: String,
+        camera: String,
+        body: CameraTouchRequestDto,
+    ): Response<Unit> = unsupported()
     override suspend fun deleteAgent(tenant: String, agent: String): AgentDto = unsupported()
     override suspend fun createAgentPairing(tenant: String, body: CreateAgentPairingRequestDto): AgentPairingResponseDto = unsupported()
     override suspend fun rotateAgentCredential(tenant: String, agent: String): AgentCredentialRotateResponseDto = unsupported()

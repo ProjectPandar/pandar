@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 全屏多摄像头与触屏操控</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone fixed-h immersive-dark" data-cam-widget data-dc-id="screen-camera-fullscreen">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>14:46</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <!-- 顶部栏：关闭 + 动态摄像头切换 + 触摸开关（全屏默认开启触摸） -->
+  <header class="fs-top-bar" data-dc-id="fs-topbar">
+    <a href="printer-detail-multicam.html" class="fs-icon-btn" aria-label="退出全屏" data-dc-id="fs-close"><i data-m-icon="close"></i></a>
+    <div class="cam-chip-scroll" role="tablist" aria-label="全屏摄像头切换" data-dc-id="fs-camera-switcher">
+      <button type="button" class="fs-chip" role="tab" aria-selected="false" data-cam-tab="case">
+        <i data-m-icon="videocam"></i>
+        <span>case</span>
+      </button>
+      <button type="button" class="fs-chip" role="tab" aria-selected="true" data-cam-tab="gui">
+        <i data-m-icon="touch-app"></i>
+        <span>gui</span>
+      </button>
+    </div>
+    <button type="button" class="fs-chip" aria-pressed="true" data-cam-touch-toggle data-dc-id="fs-touch-toggle">
+      <i data-m-icon="lock-open"></i>
+      <span data-touch-label>触摸已开启</span>
+    </button>
+  </header>
+
+  <!-- 居中沉浸画面区 -->
+  <main class="fs-stage" data-dc-id="fs-stage">
+    <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 4px">
+      <span class="camera-pill" style="background: rgba(255,255,255,0.08)">
+        <span class="live-dot"></span>
+        <span data-cam-live-label>LIVE · gui (MJPEG)</span>
+      </span>
+      <span class="m3-label-small" style="color: #94A3B8; display: inline-flex; align-items: center; gap: 4px">
+        <i data-m-icon="screen-rotation" style="width: 14px; height: 14px"></i>
+        支持横屏放大触控
+      </span>
+    </div>
+
+    <div class="fs-screen-wrap" style="position: relative" data-dc-id="fs-screen-wrap">
+      <!-- 摄像头 1：case -->
+      <div class="camera-stage-panel" data-cam-panel="case" data-touch-supported="false" data-live-label="LIVE · case (fMP4)" hidden>
+        <svg class="feed" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="320" height="180" fill="#12151a"/>
+          <rect x="64" y="24" width="192" height="130" rx="4" fill="none" stroke="#313742" stroke-width="2"/>
+          <rect x="70" y="44" width="180" height="8" rx="2" fill="#3f4754"/>
+          <rect x="92" y="40" width="22" height="16" rx="2" fill="#64748b"/>
+          <rect x="132" y="40" width="22" height="16" rx="2" fill="#475569"/>
+          <rect x="172" y="40" width="22" height="16" rx="2" fill="#475569"/>
+          <rect x="212" y="40" width="22" height="16" rx="2" fill="#475569"/>
+          <rect x="86" y="132" width="148" height="7" rx="1" fill="#2c323c"/>
+        </svg>
+      </div>
+
+      <!-- 摄像头 2：gui（直接点击或拖拽可测试涟漪与坐标输出） -->
+      <div class="camera-stage-panel" data-cam-panel="gui" data-touch-supported="true" data-live-label="LIVE · gui (MJPEG)">
+        <div class="camera-touch-surface" data-cam-touch-surface data-touch-armed="true" data-dc-id="fs-gui-touch-surface">
+          <div class="camera-screen-frame" style="width: 100%; height: 100%">
+            <svg viewBox="0 0 480 320" aria-label="Snapmaker U1 全屏触控画面">
+              <rect width="480" height="320" fill="#151921"/>
+              <rect width="480" height="38" fill="#1d232f"/>
+              <text x="18" y="24" fill="#e2e8f0" font-size="14" font-family="sans-serif" font-weight="600">Index U1 · Filament</text>
+              <text x="372" y="24" fill="#8fd0e3" font-size="13" font-family="monospace">14:46  Wi-Fi</text>
+              <!-- 4 通道预览 -->
+              <rect x="18" y="54" width="214" height="106" rx="12" fill="#1f2d38" stroke="#34d399" stroke-width="1.5"/>
+              <text x="34" y="82" fill="#82dfaa" font-size="13" font-family="sans-serif" font-weight="600">T0 · PLA 绿 (Active)</text>
+              <text x="34" y="114" fill="#f8fafc" font-size="22" font-family="monospace">24°C / 0°C</text>
+              <text x="34" y="142" fill="#94a3b8" font-size="12" font-family="sans-serif">Tap to Load / Unload</text>
+
+              <rect x="248" y="54" width="214" height="106" rx="12" fill="#202735"/>
+              <text x="264" y="82" fill="#f7c77b" font-size="13" font-family="sans-serif" font-weight="600">T1 · PLA 黄</text>
+              <text x="264" y="114" fill="#f8fafc" font-size="22" font-family="monospace">24°C / 0°C</text>
+              <text x="264" y="142" fill="#94a3b8" font-size="12" font-family="sans-serif">Ready</text>
+
+              <rect x="18" y="176" width="214" height="122" rx="12" fill="#202735"/>
+              <text x="34" y="204" fill="#8fd0e3" font-size="13" font-family="sans-serif" font-weight="600">T2 · PETG 蓝</text>
+              <text x="34" y="236" fill="#f8fafc" font-size="22" font-family="monospace">23°C / 0°C</text>
+              <text x="34" y="266" fill="#94a3b8" font-size="12" font-family="sans-serif">Ready</text>
+
+              <rect x="248" y="176" width="214" height="122" rx="12" fill="#202735"/>
+              <text x="264" y="204" fill="#cbd5e1" font-size="13" font-family="sans-serif" font-weight="600">T3 · PLA 支撑</text>
+              <text x="264" y="236" fill="#f8fafc" font-size="22" font-family="monospace">23°C / 0°C</text>
+              <text x="264" y="266" fill="#94a3b8" font-size="12" font-family="sans-serif">Ready</text>
+            </svg>
+            <!-- 示例触摸涟漪 -->
+            <span class="cam-touch-ring" style="left: 28%; top: 36%; animation: none; opacity: 0.72"></span>
+          </div>
+          <div class="cam-lock-pill" data-cam-lock-pill hidden>
+            <i data-m-icon="lock"></i>
+            <span>触摸已锁定 · 点击右上角恢复触控</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="m3-body-small" style="color: #94A3B8; text-align: center; padding: 0 12px">
+      点击或拖拽画面直接操控打印机触摸屏 · 坐标按实际渲染区域归一化并严格 FIFO 串行发送
+    </p>
+  </main>
+
+  <!-- 底部触控状态 HUD -->
+  <section class="fs-hud" data-cam-status-strip data-dc-id="fs-touch-hud">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+      <span class="mono truncate" style="font-size: 12px; color: #E2E8F0" data-cam-touch-status>POST /cameras/gui/touch · down (134, 115)</span>
+      <span class="cam-badge-lowlat" style="background: #194450; color: #CCEBF5">FIFO 顺序队列</span>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: #94A3B8">
+      <span>480×320 · 仅 Operator 以上角色可发送触屏事件</span>
+      <button type="button" class="fs-chip" style="height: 28px; padding: 0 10px" aria-label="刷新画面">
+        <i data-m-icon="refresh"></i>
+        <span>重连</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="android-gesture-bar" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="camera-proto.js"></script>
+</body>
+</html>

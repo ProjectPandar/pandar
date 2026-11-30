@@ -6,6 +6,8 @@ import zip.iptables.pandar.android.domain.model.Agent
 import zip.iptables.pandar.android.domain.model.AgentPairingBundle
 import zip.iptables.pandar.android.domain.model.ArtifactMetadata
 import zip.iptables.pandar.android.domain.model.AuditEvent
+import zip.iptables.pandar.android.domain.model.CameraTouchAction
+import zip.iptables.pandar.android.domain.model.CameraTouchResult
 import zip.iptables.pandar.android.domain.model.ClearJobsOutcome
 import zip.iptables.pandar.android.domain.model.Command
 import zip.iptables.pandar.android.domain.model.CreatedJoinLink
@@ -73,5 +75,16 @@ interface PandarDataSource {
         error("not implemented")
     suspend fun revokeTenantToken(tokenId: String): Unit = error("not implemented")
     suspend fun listAuditEvents(limit: Int = 30): List<AuditEvent> = error("not implemented")
-    fun cameraStreamUrl(printerId: String): String? = null
+    fun cameraStreamUrl(
+        printerId: String,
+        cameraId: String? = null,
+        mjpeg: Boolean = false,
+    ): String? = null
+    suspend fun sendCameraTouch(
+        printerId: String,
+        cameraId: String,
+        action: CameraTouchAction,
+        x: Double,
+        y: Double,
+    ): CameraTouchResult = CameraTouchResult.Failed
 }

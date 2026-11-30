@@ -19,10 +19,30 @@ data class Printer(
     val chamberTargetTemperatureCelsius: String? = null,
     val chamberLightOn: Boolean?,
     val coolingSystem: CoolingSystem? = null,
+    val cameras: List<PrinterCamera> = emptyList(),
     val compatibility: PrinterCompatibility? = null,
     val print: PrinterPrint? = null,
     val materials: Materials?,
 )
+
+data class PrinterCamera(
+    val id: String,
+    val name: String,
+    val aspectRatio: String? = null,
+    val touchSupported: Boolean = false,
+)
+
+enum class CameraTouchAction(val wireValue: String) {
+    Down("down"),
+    Move("move"),
+    Up("up"),
+}
+
+enum class CameraTouchResult {
+    Sent,
+    Forbidden,
+    Failed,
+}
 
 enum class PrinterFamily(val label: String, val linkType: String) {
     BambuLab("Bambu Lab", "bambu_lab"),

@@ -14,10 +14,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import zip.iptables.pandar.android.data.repository.PandarDataSource
+import zip.iptables.pandar.android.domain.model.CameraTouchAction
+import zip.iptables.pandar.android.domain.model.CameraTouchResult
 import zip.iptables.pandar.android.domain.model.Job
 import zip.iptables.pandar.android.domain.model.PandarState
 import zip.iptables.pandar.android.domain.model.Printer
 import zip.iptables.pandar.android.domain.model.PrinterAxis
+import zip.iptables.pandar.android.domain.model.PrinterCamera
 import zip.iptables.pandar.android.domain.model.PrinterControlIntent
 import zip.iptables.pandar.android.domain.model.moveAxisIntent
 
@@ -25,7 +28,10 @@ data class PrinterDetailUiState(
     val loading: Boolean = true,
     val printer: Printer? = null,
     val printerJobs: List<Job> = emptyList(),
+    val cameras: List<PrinterCamera> = emptyList(),
+    val selectedCamera: PrinterCamera? = null,
     val cameraStreamUrl: String? = null,
+    val touchStatusText: String? = null,
     val inFlight: Boolean = false,
     val lastCommandId: String? = null,
     val lastCommandStatus: String? = null,
@@ -37,25 +43,39 @@ internal data class PrinterDetailRequestState(
     val sessionGeneration: Long = 0,
     val loading: Boolean = true,
     val inFlight: Boolean = false,
+    val selectedCameraId: String? = null,
+    val touchStatusText: String? = null,
     val dismissedCommandId: String? = null,
     val error: String? = null,
     val toast: String? = null,
 )
 
+internal fun resolveSelectedCamera(
+    cameras: List<PrinterCamera>,
+    selectedCameraId: String?,
+): PrinterCamera? =
+    selectedCameraId?.let { id -> cameras.find { it.id == id } } ?: cameras.firstOrNull()
+
 internal fun printerDetailUiState(
     domain: PandarState,
     printerId: String,
     request: PrinterDetailRequestState,
-    cameraStreamUrl: String? = null,
+    cameraUrlBuilder: (cameraId: String?, mjpeg: Boolean) -> String? = { _, _ -> null },
 ): PrinterDetailUiState {
     val current = request.takeIf { it.sessionGeneration == domain.sessionGeneration }
         ?: PrinterDetailRequestState(sessionGeneration = domain.sessionGeneration)
+    val printer = domain.printers.find { it.id == printerId }
+    val cameras = printer?.cameras.orEmpty()
+    val selectedCamera = resolveSelectedCamera(cameras, current.selectedCameraId)
     val command = domain.latestCommandsByPrinter[printerId]
     return PrinterDetailUiState(
         loading = current.loading,
-        printer = domain.printers.find { it.id == printerId },
+        printer = printer,
         printerJobs = domain.jobs.filter { it.printerId == printerId }.take(6),
-        cameraStreamUrl = cameraStreamUrl,
+        cameras = cameras,
+        selectedCamera = selectedCamera,
+        cameraStreamUrl = cameraUrlBuilder(selectedCamera?.id, selectedCamera?.touchSupported == true),
+        touchStatusText = current.touchStatusText,
         inFlight = current.inFlight,
         lastCommandId = command?.id,
         lastCommandStatus = command?.status,
@@ -76,21 +96,36 @@ class PrinterDetailViewModel(
     )
     private var loadJob: CoroutineJob? = null
     private var controlJob: CoroutineJob? = null
+    private val touchDispatcher = CameraTouchDispatcher(
+        scope = viewModelScope,
+        send = { event ->
+            val cameraId = state.value.selectedCamera?.id ?: return@CameraTouchDispatcher CameraTouchResult.Failed
+            pandar.sendCameraTouch(printerId, cameraId, event.action, event.x, event.y)
+        },
+        onStatus = { status ->
+            val generation = pandar.state.value.sessionGeneration
+            val message = when (status) {
+                is CameraTouchStatus.Sent -> "已发送 ${status.action.wireValue} (${status.xPercent}%, ${status.yPercent}%)"
+                CameraTouchStatus.Forbidden -> "当前角色为只读（需 Operator 以上权限）"
+                CameraTouchStatus.Failed -> "发送触屏事件失败"
+            }
+            updateRequest(generation) { it.copy(touchStatusText = message) }
+        },
+    )
 
     val state: StateFlow<PrinterDetailUiState> = combine(
         pandar.state,
         request,
     ) { domain, request ->
-        printerDetailUiState(domain, printerId, request, pandar.cameraStreamUrl(printerId))
+        printerDetailUiState(domain, printerId, request) { cameraId, mjpeg ->
+            pandar.cameraStreamUrl(printerId, cameraId, mjpeg)
+        }
     }.stateIn(
         viewModelScope,
         SharingStarted.Eagerly,
-        printerDetailUiState(
-            pandar.state.value,
-            printerId,
-            request.value,
-            pandar.cameraStreamUrl(printerId),
-        ),
+        printerDetailUiState(pandar.state.value, printerId, request.value) { cameraId, mjpeg ->
+            pandar.cameraStreamUrl(printerId, cameraId, mjpeg)
+        },
     )
 
     init {
@@ -102,12 +137,25 @@ class PrinterDetailViewModel(
                     if (request.value.sessionGeneration != generation) {
                         loadJob?.cancel()
                         controlJob?.cancel()
+                        touchDispatcher.reset()
                         request.value = PrinterDetailRequestState(sessionGeneration = generation)
                         if (hasSession) load()
                     }
                 }
         }
         if (pandar.state.value.hasSession) load()
+    }
+
+    fun selectCamera(cameraId: String) {
+        touchDispatcher.reset()
+        val generation = pandar.state.value.sessionGeneration
+        updateRequest(generation) { it.copy(selectedCameraId = cameraId, touchStatusText = null) }
+    }
+
+    fun sendCameraTouch(action: CameraTouchAction, x: Double, y: Double) {
+        val selected = state.value.selectedCamera ?: return
+        if (!selected.touchSupported) return
+        touchDispatcher.enqueue(action, x, y)
     }
 
     fun load() {

@@ -28,6 +28,8 @@ import zip.iptables.pandar.android.data.remote.ws.LiveState
 import zip.iptables.pandar.android.data.remote.ws.PrinterEventsRepository
 import zip.iptables.pandar.android.domain.model.Agent
 import zip.iptables.pandar.android.domain.model.ArtifactMetadata
+import zip.iptables.pandar.android.domain.model.CameraTouchAction
+import zip.iptables.pandar.android.domain.model.CameraTouchResult
 import zip.iptables.pandar.android.domain.model.ClearJobsOutcome
 import zip.iptables.pandar.android.domain.model.Command
 import zip.iptables.pandar.android.domain.model.DispatchJobSpec
@@ -97,17 +99,16 @@ class PandarRepository(
         }
     }
 
-    override fun cameraStreamUrl(printerId: String): String? {
-        val session = activeSession ?: return null
-        return session.identity.baseUrl.newBuilder()
-            .addPathSegments("api/v1/tenants")
-            .addPathSegment(session.identity.tenantId)
-            .addPathSegment("printers")
-            .addPathSegment(printerId)
-            .addPathSegment("camera.mp4")
-            .build()
-            .toString()
-    }
+    override fun cameraStreamUrl(printerId: String, cameraId: String?, mjpeg: Boolean): String? =
+        buildCameraStreamUrl(activeSession, printerId, cameraId, mjpeg)
+
+    override suspend fun sendCameraTouch(
+        printerId: String,
+        cameraId: String,
+        action: CameraTouchAction,
+        x: Double,
+        y: Double,
+    ): CameraTouchResult = dispatchCameraTouch(activeSession, printerId, cameraId, action, x, y, logger)
 
     override suspend fun refreshPrinters() = refreshPrinters(requireSession())
 

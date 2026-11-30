@@ -69,6 +69,22 @@
       "group": "printer-detail"
     },
     {
+      "id": "printer-detail-multicam",
+      "title": "打印机详情 · 多摄像头与触屏",
+      "file": "printer-detail-multicam.html",
+      "width": 390,
+      "height": 1680,
+      "group": "printer-detail"
+    },
+    {
+      "id": "camera-touch-fullscreen",
+      "title": "全屏多摄像头与触屏操控",
+      "file": "camera-touch-fullscreen.html",
+      "width": 390,
+      "height": 844,
+      "group": "printer-detail"
+    },
+    {
       "id": "printer-detail-homing",
       "title": "移动轴 Sheet & 归零确认",
       "file": "printer-detail-homing.html",

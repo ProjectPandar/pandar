@@ -1141,3 +1141,276 @@ button, input, select { font-family: inherit; }
 }
 
 @keyframes m3spin { to { transform: rotate(360deg); } }
+
+/* Multi-Camera Switcher & Interactive Touch Surface (Material 3) */
+.cam-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cam-chip-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  min-width: 0;
+  flex: 1;
+}
+
+.cam-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container-lowest);
+  color: var(--m3-on-surface-variant);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.cam-chip svg { width: 15px; height: 15px; }
+
+.cam-chip[aria-selected="true"] {
+  background: var(--m3-primary-container);
+  color: var(--m3-on-primary-container);
+  border-color: transparent;
+}
+
+.cam-touch-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  border: 1px solid var(--m3-outline-variant);
+  background: var(--m3-surface-container-low);
+  color: var(--m3-on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cam-touch-toggle svg { width: 14px; height: 14px; }
+
+.cam-touch-toggle[aria-pressed="true"] {
+  background: var(--m3-tertiary-container);
+  color: var(--m3-on-tertiary-container);
+  border-color: transparent;
+}
+
+.cam-touch-toggle[hidden] { display: none; }
+
+.camera-stage-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.camera-stage-panel[hidden] { display: none; }
+
+.camera-touch-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #070A0D;
+  user-select: none;
+  touch-action: none;
+}
+
+.camera-touch-surface[data-touch-armed="true"] { cursor: crosshair; }
+.camera-touch-surface[data-touch-armed="false"] { cursor: default; }
+
+.camera-screen-frame {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 480 / 320;
+  max-width: 100%;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  background: #141920;
+}
+
+.camera-screen-frame svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cam-touch-ring {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(251, 113, 133, 0.95);
+  background: rgba(251, 113, 133, 0.22);
+  pointer-events: none;
+  animation: camTouchRipple 420ms ease-out forwards;
+}
+
+@keyframes camTouchRipple {
+  0% { transform: scale(0.45); opacity: 1; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+.cam-lock-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  background: rgba(11, 14, 18, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #E2E8F0;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.cam-lock-pill svg { width: 13px; height: 13px; }
+.cam-lock-pill[hidden] { display: none; }
+
+.cam-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--m3-surface-container-low);
+  color: var(--m3-on-surface-variant);
+  font-size: 11.5px;
+}
+
+.cam-status-strip[hidden] { display: none; }
+
+.cam-badge-lowlat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: var(--m3-tertiary-container);
+  color: var(--m3-on-tertiary-container);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Fullscreen Interactive Camera Dialog (Immersive Dark) */
+.phone.immersive-dark {
+  background: #090C10;
+  color: #F1F5F9;
+}
+
+.phone.immersive-dark .android-status-bar {
+  color: #E2E8F0;
+}
+
+.phone.immersive-dark .android-gesture-bar {
+  background: #090C10;
+}
+
+.phone.immersive-dark .android-gesture-pill {
+  background: #E2E8F0;
+}
+
+.fs-top-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 10px 6px;
+}
+
+.fs-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  color: #F8FAFC;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fs-icon-btn svg { width: 20px; height: 20px; }
+
+.fs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #CBD5E1;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.fs-chip svg { width: 14px; height: 14px; }
+
+.fs-chip[aria-selected="true"],
+.fs-chip[aria-pressed="true"] {
+  background: #2C6473;
+  color: #FFFFFF;
+  border-color: rgba(143, 208, 227, 0.45);
+}
+
+.fs-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px;
+  gap: 12px;
+}
+
+.fs-screen-wrap {
+  width: 100%;
+  aspect-ratio: 480 / 320;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(143, 208, 227, 0.28);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+}
+
+.fs-hud {
+  margin: 0 14px 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(24, 29, 36, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

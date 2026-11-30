@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import okhttp3.OkHttpClient
+import zip.iptables.pandar.android.domain.model.CameraTouchAction
 import zip.iptables.pandar.android.domain.model.CoolingFan
 import zip.iptables.pandar.android.domain.model.PrinterAxis
 import zip.iptables.pandar.android.domain.model.PrinterControlIntent
@@ -69,6 +70,8 @@ fun PrinterDetailScreen(
     onRetryJob: (String) -> Unit,
     onReprintJob: (String) -> Unit,
     onDeleteJob: (String) -> Unit,
+    onSelectCamera: (String) -> Unit = {},
+    onSendCameraTouch: (CameraTouchAction, Double, Double) -> Unit = { _, _, _ -> },
 ) {
     var showStopConfirm by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -142,8 +145,13 @@ fun PrinterDetailScreen(
 
             PrinterCameraPreview(
                 printer = printer,
+                cameras = state.cameras,
+                selectedCamera = state.selectedCamera,
                 cameraUrl = state.cameraStreamUrl,
+                touchStatusText = state.touchStatusText,
                 okHttpClient = okHttpClient,
+                onSelectCamera = onSelectCamera,
+                onTouchEvent = onSendCameraTouch,
             )
 
             PrinterQuickControlsSection(

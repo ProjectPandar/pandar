@@ -20,6 +20,7 @@ import zip.iptables.pandar.android.data.remote.dto.AgentsListDto
 import zip.iptables.pandar.android.data.remote.dto.ArtifactMetadataPreviewResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuditEventListResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuthStatusResponseDto
+import zip.iptables.pandar.android.data.remote.dto.CameraTouchRequestDto
 import zip.iptables.pandar.android.data.remote.dto.ClearJobsOutcomeDto
 import zip.iptables.pandar.android.data.remote.dto.CommandResponseDto
 import zip.iptables.pandar.android.data.remote.dto.CreateAgentPairingRequestDto
@@ -93,6 +94,14 @@ interface PandarApi {
         @Path("tenant") tenant: String,
         @Path("printer") printer: String,
     ): CommandResponseDto
+
+    @POST("api/v1/tenants/{tenant}/printers/{printer}/cameras/{camera}/touch")
+    suspend fun sendCameraTouch(
+        @Path("tenant") tenant: String,
+        @Path("printer") printer: String,
+        @Path("camera") camera: String,
+        @Body body: CameraTouchRequestDto,
+    ): Response<Unit>
 
     @GET("api/v1/tenants/{tenant}/agents")
     suspend fun listAgents(@Path("tenant") tenant: String): AgentsListDto

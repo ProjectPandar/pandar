@@ -14,7 +14,8 @@
       "ReprintJobRequest",
       "MobileTicketExchangeRequest",
       "MobileTicketExchangeResponse",
-      "PrinterControlRequest"
+      "PrinterControlRequest",
+      "CameraTouchRequest"
     ],
     "typescriptGroups": [
       "core",

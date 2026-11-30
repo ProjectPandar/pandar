@@ -13,3 +13,20 @@ data class PrinterCameraDto(
     @SerialName("touch_supported")
     val touchSupported: Boolean
 )
+
+@Serializable
+enum class CameraTouchActionDto(val wireValue: String) {
+    @SerialName("down")
+    DOWN("down"),
+    @SerialName("move")
+    MOVE("move"),
+    @SerialName("up")
+    UP("up")
+}
+
+@Serializable
+data class CameraTouchRequestDto(
+    val action: CameraTouchActionDto,
+    val x: Double,
+    val y: Double
+)

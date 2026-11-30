@@ -12,6 +12,7 @@ import zip.iptables.pandar.android.domain.model.ArtifactFilament
 import zip.iptables.pandar.android.domain.model.ArtifactMetadata
 import zip.iptables.pandar.android.domain.model.ArtifactPlate
 import zip.iptables.pandar.android.domain.model.AuditEvent
+import zip.iptables.pandar.android.domain.model.CameraTouchAction
 import zip.iptables.pandar.android.domain.model.ClearJobsOutcome
 import zip.iptables.pandar.android.domain.model.Command
 import zip.iptables.pandar.android.domain.model.CoolingFan
@@ -26,6 +27,7 @@ import zip.iptables.pandar.android.domain.model.JobPrint
 import zip.iptables.pandar.android.domain.model.JoinLink
 import zip.iptables.pandar.android.domain.model.Materials
 import zip.iptables.pandar.android.domain.model.Printer
+import zip.iptables.pandar.android.domain.model.PrinterCamera
 import zip.iptables.pandar.android.domain.model.PrinterCompatibility
 import zip.iptables.pandar.android.domain.model.PrinterFamily
 import zip.iptables.pandar.android.domain.model.PrinterNozzleTemp
@@ -57,10 +59,24 @@ fun PrinterDto.toDomain(): Printer = Printer(
     chamberTargetTemperatureCelsius = chamberTargetTemperatureCelsius,
     chamberLightOn = chamberLightOn,
     coolingSystem = coolingSystem?.toDomain(),
+    cameras = cameras.orEmpty().map { it.toDomain() },
     compatibility = compatibility.toDomain(),
     print = print?.toDomain(),
     materials = materials?.toDomain(),
 )
+
+fun PrinterCameraDto.toDomain(): PrinterCamera = PrinterCamera(
+    id = id,
+    name = name,
+    aspectRatio = aspectRatio,
+    touchSupported = touchSupported,
+)
+
+fun CameraTouchAction.toDto(): CameraTouchActionDto = when (this) {
+    CameraTouchAction.Down -> CameraTouchActionDto.DOWN
+    CameraTouchAction.Move -> CameraTouchActionDto.MOVE
+    CameraTouchAction.Up -> CameraTouchActionDto.UP
+}
 
 private fun PrinterNozzleTempDto.toDomain(): PrinterNozzleTemp =
     PrinterNozzleTemp(label, currentCelsius, targetCelsius, diameterMm, nozzleType)

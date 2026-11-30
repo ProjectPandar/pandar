@@ -197,7 +197,7 @@ fun PandarNavGraph(mainVm: MainActivityViewModel) {
                     onPause = { vm.pause() },
                     onResume = { vm.resume() },
                     onStop = { vm.stop() },
-                    onToggleLight = { vm.toggleLight() },
+                    onToggleLight = { vm.setChamberLight(uiState.printer?.chamberLightOn != true) },
                     onHome = { vm.home() },
                     onMoveAxis = { axis, deltaMm -> vm.moveAxis(axis, deltaMm) },
                     onSetHotend = { temp, wait, ext -> vm.setHotend(temp, wait, ext) },
@@ -217,6 +217,8 @@ fun PandarNavGraph(mainVm: MainActivityViewModel) {
                     onRetryJob = { vm.retryJob(it) },
                     onReprintJob = { vm.reprintJob(it) },
                     onDeleteJob = { vm.deleteJob(it) },
+                    onSelectCamera = { vm.selectCamera(it) },
+                    onSendCameraTouch = { action, x, y -> vm.sendCameraTouch(action, x, y) },
                 )
             }
 
