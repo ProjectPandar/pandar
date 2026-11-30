@@ -3,7 +3,7 @@ use std::{
     io::{Read, Write},
     net::{TcpListener, TcpStream},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
     thread,
     time::{Duration, Instant},
 };
@@ -295,29 +295,47 @@ pub(super) fn run_fixture_probe(
     let url = format!("http://{}", listener.local_addr().unwrap());
     let config = tempfile::tempdir().unwrap();
     let server_config = config.path().to_owned();
-    let server = thread::spawn(move || {
-        serve(
-            listener,
-            Instant::now() + Duration::from_secs(5),
-            server_config,
-        );
-    });
-    let output = Command::new(&fixture.executable)
+    let ready = config.path().join("logout-probe-ready");
+    let mut child = Command::new(&fixture.executable)
         .arg(library)
         .arg(mode)
         .arg(config.path())
         .env("PANDAR_PLUGIN_HUB_URL", &url)
         .env("PANDAR_PLUGIN_FRONTEND_URL", "http://127.0.0.1:3000")
-        .output()
-        .expect("run logout revoke probe");
-    let server_result = server.join();
-    assert!(server_result.is_ok(), "mock Hub failed: {server_result:?}");
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn logout revoke probe");
+    let server = loop {
+        let exited = child
+            .try_wait()
+            .expect("check logout probe status")
+            .is_some();
+        // Check readiness even after exit: a fast probe can finish between polls.
+        if ready.exists() {
+            break Some(thread::spawn(move || {
+                let deadline = Instant::now() + Duration::from_secs(5);
+                serve(listener, deadline, server_config);
+            }));
+        }
+        if exited {
+            break None;
+        }
+        thread::sleep(Duration::from_millis(5));
+    };
+    let output = child
+        .wait_with_output()
+        .expect("wait for logout revoke probe");
+    let server_result = server.map(thread::JoinHandle::join);
     assert!(
         output.status.success(),
         "probe failed\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
+    let server_result = server_result.expect("probe exited without signaling readiness");
+    assert!(server_result.is_ok(), "mock Hub failed: {server_result:?}");
     let output_text = format!(
         "{}{}",
         String::from_utf8_lossy(&output.stdout),

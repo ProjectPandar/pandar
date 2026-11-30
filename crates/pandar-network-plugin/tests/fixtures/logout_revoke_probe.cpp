@@ -116,6 +116,9 @@ int main(int argc, char** argv) {
     );
     auto start = required<int (*)(void*)>(library, "bambu_network_start");
 
+    if (!std::ofstream(std::filesystem::path(argv[3]) / "logout-probe-ready")) {
+        fail("failed to signal probe readiness");
+    }
     void* agent = create("");
     if (!agent || set_config(agent, argv[3]) != kSuccess) fail("agent setup failed");
     const std::string profile =
