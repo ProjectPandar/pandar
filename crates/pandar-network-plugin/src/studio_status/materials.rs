@@ -159,6 +159,10 @@ pub(super) struct StudioTray {
     #[serde(skip_serializing_if = "Option::is_none")]
     tray_color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    ctype: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cols: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     k: Option<StudioScalar>,
     #[serde(skip_serializing_if = "Option::is_none")]
     remain: Option<StudioScalar>,
@@ -171,6 +175,8 @@ impl StudioTray {
             tray_info_idx: text_if_present(&tray.filament_id),
             tray_type: text_if_present(&tray.filament_type),
             tray_color: text_if_present(&tray.color),
+            ctype: tray.color_type,
+            cols: tray.multi_color.clone(),
             k: scalar_if_present(&tray.k_value),
             remain: scalar_if_present(&tray.remaining_estimate),
         })
@@ -193,6 +199,8 @@ impl StudioTray {
             tray_info_idx: text_if_present(&spool.filament_id),
             tray_type: text_if_present(&spool.filament_type),
             tray_color: text_if_present(&spool.color),
+            ctype: spool.color_type,
+            cols: spool.multi_color.clone(),
             k: scalar_if_present(&spool.k_value),
             remain: scalar_if_present(&spool.remaining_estimate),
         }

@@ -92,6 +92,8 @@ pub(crate) struct MaterialFieldsPatch {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) color_type: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) multi_color: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) tag_uid: Option<String>,
@@ -119,6 +121,7 @@ pub(crate) struct EmptyTrayClear {
     #[serde(rename = "type")]
     filament_type: Option<&'static str>,
     color: Option<&'static str>,
+    color_type: Option<i32>,
     multi_color: Option<Vec<String>>,
     tag_uid: Option<&'static str>,
     tray_uuid: Option<&'static str>,
@@ -174,6 +177,7 @@ pub(crate) fn empty_tray_clear_patch(
         setting_id: None,
         filament_type: None,
         color: None,
+        color_type: None,
         multi_color: None,
         tag_uid: None,
         tray_uuid: None,

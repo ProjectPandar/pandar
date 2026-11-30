@@ -13,14 +13,18 @@ pub(super) struct ExternalSpoolsPatch {
 pub(super) fn normalize_external_spools(
     print: &PrintMaterialsReport,
 ) -> Option<ExternalSpoolsPatch> {
-    let ams = print.ams.as_ref()?;
-    if let Some(vir_slot) = print.vir_slot.as_ref().or(ams.vir_slot.as_ref()) {
+    let ams = print.ams.as_ref();
+    if let Some(vir_slot) = print
+        .vir_slot
+        .as_ref()
+        .or_else(|| ams.and_then(|ams| ams.vir_slot.as_ref()))
+    {
         return normalize_external_source(vir_slot, true);
     }
     print
         .vt_tray
         .as_ref()
-        .or(ams.vt_tray.as_ref())
+        .or_else(|| ams.and_then(|ams| ams.vt_tray.as_ref()))
         .and_then(|vt_tray| normalize_external_source(vt_tray, false))
 }
 

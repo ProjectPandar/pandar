@@ -30,9 +30,21 @@ pub enum PrinterEventMaterialJson {
 
 impl From<MaterialSnapshot> for PrinterEventMaterials {
     fn from(snapshot: MaterialSnapshot) -> Self {
+        let mut ams_units = scrub_material_json(snapshot.ams_units);
+        if let PrinterEventMaterialJson::Array(units) = &mut ams_units {
+            for unit in units {
+                if let PrinterEventMaterialJson::Object(unit) = unit
+                    && let Some(trays) = unit.get_mut("trays")
+                {
+                    trays.fill_tray_color_types();
+                }
+            }
+        }
+        let mut external_spools = scrub_material_json(snapshot.external_spools);
+        external_spools.fill_tray_color_types();
         Self {
-            ams_units: PrinterEventMaterialJson::from(snapshot.ams_units).scrubbed(),
-            external_spools: PrinterEventMaterialJson::from(snapshot.external_spools).scrubbed(),
+            ams_units,
+            external_spools,
             active_tray: snapshot.active_tray.map(scrub_material_json),
             filament_switch_installed: snapshot.filament_switch_installed,
             observed_at: snapshot.observed_at,
@@ -48,6 +60,20 @@ fn scrub_material_json(value: MaterialJsonValue) -> PrinterEventMaterialJson {
 }
 
 impl PrinterEventMaterialJson {
+    fn fill_tray_color_types(&mut self) {
+        if let Self::Array(trays) = self {
+            for tray in trays {
+                if let Self::Object(tray) = tray {
+                    let color_type = tray.entry("color_type".to_owned()).or_insert(Self::Null);
+                    if !matches!(color_type, Self::Number(number) if number.as_i64().is_some_and(|value| i32::try_from(value).is_ok()))
+                    {
+                        *color_type = Self::Null;
+                    }
+                }
+            }
+        }
+    }
+
     fn scrubbed(self) -> Self {
         match self {
             Self::Array(values) => Self::Array(values.into_iter().map(Self::scrubbed).collect()),

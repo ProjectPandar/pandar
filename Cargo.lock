@@ -2900,6 +2900,7 @@ dependencies = [
  "futures-util",
  "http-body-util",
  "jsonwebtoken",
+ "pandar-agent",
  "pandar-core",
  "pandar-protocol",
  "prost",

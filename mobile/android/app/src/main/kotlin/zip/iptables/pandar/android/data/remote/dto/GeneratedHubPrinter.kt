@@ -148,6 +148,8 @@ data class AmsTrayDto(
     val trayId: String? = null,
     val type: String? = null,
     val color: String? = null,
+    @SerialName("color_type")
+    val colorType: Int? = null,
     @SerialName("multi_color")
     val multiColor: List<String>? = null,
     @SerialName("filament_id")
@@ -192,6 +194,8 @@ data class ExternalSpoolDto(
     val trayId: String? = null,
     val type: String? = null,
     val color: String? = null,
+    @SerialName("color_type")
+    val colorType: Int? = null,
     @SerialName("multi_color")
     val multiColor: List<String>? = null,
     @SerialName("filament_id")

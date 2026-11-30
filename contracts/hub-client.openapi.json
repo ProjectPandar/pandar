@@ -2172,6 +2172,14 @@
               "null"
             ]
           },
+          "color_type": {
+            "description": "Reported filament color type: 0 for gradient, 1 for multi-color, 2 for single-color, or null when unknown.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
           "multi_color": {
             "type": [
               "array",
@@ -2358,6 +2366,14 @@
               "string",
               "null"
             ]
+          },
+          "color_type": {
+            "description": "Reported filament color type: 0 for gradient, 1 for multi-color, 2 for single-color, or null when unknown.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           },
           "multi_color": {
             "type": [
