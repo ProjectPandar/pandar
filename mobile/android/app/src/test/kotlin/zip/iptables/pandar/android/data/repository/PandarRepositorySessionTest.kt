@@ -38,7 +38,6 @@ import zip.iptables.pandar.android.data.remote.dto.AgentCredentialRotateResponse
 import zip.iptables.pandar.android.data.remote.dto.AgentDto
 import zip.iptables.pandar.android.data.remote.dto.AgentPairingResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AgentsListDto
-import zip.iptables.pandar.android.data.remote.dto.ArtifactMetadataPreviewResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuditEventListResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuthStatusResponseDto
 import zip.iptables.pandar.android.data.remote.dto.CameraTouchRequestDto
@@ -367,11 +366,6 @@ private open class ImmediateApi : PandarApi {
     override suspend fun linkPrinter(tenant: String, agent: String, body: LinkPrinterRequestDto): CommandResponseDto = unsupported()
     override suspend fun clearJobs(tenant: String): ClearJobsOutcomeDto = unsupported()
     override suspend fun deleteJob(tenant: String, job: String): Response<Unit> = unsupported()
-    override suspend fun previewArtifactMetadata(
-        tenant: String,
-        file: MultipartBody.Part,
-        fields: Map<String, RequestBody>,
-    ): ArtifactMetadataPreviewResponseDto = unsupported()
     override suspend fun createJob(
         tenant: String,
         printer: String,

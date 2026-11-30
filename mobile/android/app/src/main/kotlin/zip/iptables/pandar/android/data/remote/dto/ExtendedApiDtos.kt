@@ -121,11 +121,6 @@ data class AgentCredentialRotateResponseDto(
 )
 
 @Serializable
-data class ArtifactMetadataPreviewResponseDto(
-    val metadata: ArtifactMetadataDto? = null,
-)
-
-@Serializable
 data class ClearJobsOutcomeDto(
     @SerialName("deleted_count")
     val deletedCount: Int = 0,

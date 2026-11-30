@@ -27,7 +27,6 @@ import zip.iptables.pandar.android.data.remote.dto.toRequest
 import zip.iptables.pandar.android.data.remote.ws.LiveState
 import zip.iptables.pandar.android.data.remote.ws.PrinterEventsRepository
 import zip.iptables.pandar.android.domain.model.Agent
-import zip.iptables.pandar.android.domain.model.ArtifactMetadata
 import zip.iptables.pandar.android.domain.model.CameraTouchAction
 import zip.iptables.pandar.android.domain.model.CameraTouchResult
 import zip.iptables.pandar.android.domain.model.ClearJobsOutcome
@@ -239,26 +238,6 @@ class PandarRepository(
         ensureCurrent(session)
         refreshJobs(session)
         return outcome
-    }
-
-    override suspend fun previewArtifactMetadata(
-        filename: String,
-        contentType: String,
-        bytes: ByteArray,
-    ): ArtifactMetadata? {
-        val session = requireSession()
-        val filePart = MultipartBody.Part.createFormData(
-            "file",
-            filename,
-            bytes.toRequestBody(contentType.toMediaType()),
-        )
-        val fields = mapOf(
-            "filename" to filename.textPart(),
-            "content_type" to contentType.textPart(),
-        )
-        val preview = session.api.previewArtifactMetadata(session.identity.tenantId, filePart, fields)
-        ensureCurrent(session)
-        return preview.metadata?.toDomain()
     }
 
     override suspend fun createJob(spec: DispatchJobSpec): Job {

@@ -31,10 +31,6 @@ export type ArtifactMetadata = {
   warnings: Array<string>;
 };
 
-export type ArtifactMetadataPreviewResponse = {
-  metadata: ArtifactMetadata | null;
-};
-
 export type JobPrint = {
   status: PrintStatus;
   printer_state: string | null;

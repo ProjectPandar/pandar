@@ -1,4 +1,3 @@
-use crate::artifacts::metadata::ArtifactMetadata;
 use axum::{
     Json,
     extract::Multipart,
@@ -15,9 +14,9 @@ use crate::{
     routes::{ApiError, auth, parse_tenant_id},
 };
 
+mod artifact_metadata;
 mod delete;
 mod material;
-mod metadata_preview;
 pub(super) mod multipart;
 mod recovery_request;
 pub(super) use delete::delete_job;
@@ -29,11 +28,6 @@ pub use crate::job_projection::JobProjection as JobResponse;
 #[derive(Debug, Deserialize)]
 pub struct RecoveryReasonRequest {
     reason: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct ArtifactMetadataPreviewResponse {
-    metadata: Option<ArtifactMetadata>,
 }
 
 #[derive(Debug, Serialize)]
@@ -65,20 +59,6 @@ pub async fn create_job(
     let response = JobResponse::try_from(created)?;
     state.wake_agent(wake_tenant_id, wake_agent_id).await;
     Ok((StatusCode::CREATED, Json(response)))
-}
-
-pub async fn preview_artifact_metadata(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(tenant_id): Path<String>,
-    multipart: Multipart,
-) -> Result<Json<ArtifactMetadataPreviewResponse>, ApiError> {
-    let tenant_id = parse_tenant_id(&tenant_id)?;
-    auth::authorize_tenant_principal(&state, &headers, tenant_id, UserRole::Operator).await?;
-    let metadata =
-        metadata_preview::preview_artifact_metadata_from_multipart(&state, tenant_id, multipart)
-            .await?;
-    Ok(Json(ArtifactMetadataPreviewResponse { metadata }))
 }
 
 pub async fn retry_dispatch(

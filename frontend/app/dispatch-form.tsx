@@ -50,7 +50,7 @@ export function DispatchForm({
     plateId,
     selectArtifact,
     setPlateId,
-  } = useDispatchArtifact(selectedTenant, sourceJob)
+  } = useDispatchArtifact(sourceJob)
   const [submitFailed, setSubmitFailed] = useState(false)
   const [mismatchFormData, setMismatchFormData] = useState<FormData | null>(null)
   const [useAms, setUseAms] = useState(true)

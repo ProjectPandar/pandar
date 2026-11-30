@@ -17,7 +17,6 @@ import zip.iptables.pandar.android.data.remote.dto.AgentCredentialRotateResponse
 import zip.iptables.pandar.android.data.remote.dto.AgentDto
 import zip.iptables.pandar.android.data.remote.dto.AgentPairingResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AgentsListDto
-import zip.iptables.pandar.android.data.remote.dto.ArtifactMetadataPreviewResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuditEventListResponseDto
 import zip.iptables.pandar.android.data.remote.dto.AuthStatusResponseDto
 import zip.iptables.pandar.android.data.remote.dto.CameraTouchRequestDto
@@ -162,14 +161,6 @@ interface PandarApi {
         @Path("tenant") tenant: String,
         @Path("job") job: String,
     ): Response<Unit>
-
-    @Multipart
-    @POST("api/v1/tenants/{tenant}/artifact-metadata-preview")
-    suspend fun previewArtifactMetadata(
-        @Path("tenant") tenant: String,
-        @Part file: MultipartBody.Part,
-        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
-    ): ArtifactMetadataPreviewResponseDto
 
     @Multipart
     @POST("api/v1/tenants/{tenant}/printers/{printer}/jobs")

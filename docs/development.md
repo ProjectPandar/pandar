@@ -112,7 +112,6 @@ Printer inventory and live events:
 Tenant-scoped print dispatch:
 
 - `POST /api/v1/tenants/{tenant_id}/printers/{printer_id}/jobs` accepts multipart form data with a `file` part plus `filename`, `content_type`, `plate_id`, `use_ams`, `flow_cali`, `timelapse`, and optional material mapping fields, then creates an artifact, linked command, and job transactionally.
-- `POST /api/v1/tenants/{tenant_id}/artifact-metadata-preview` accepts multipart artifact data and returns optional advisory slicer metadata without creating artifact, command, or job rows.
 - `GET /api/v1/tenants/{tenant_id}/jobs` lists tenant print jobs.
 - `GET /api/v1/tenants/{tenant_id}/jobs/{job_id}` returns one tenant-scoped print job.
 
@@ -175,7 +174,7 @@ Phase 15 browser-safe live runtime updates:
 - `POST /api/tenants/{tenantId}/printer-events/ticket` obtains tickets server-side through the Next.js app. Browser code receives only auth metadata and the opaque ticket, never `APP_API_TOKEN`, `APP_AUTH_BEARER_TOKEN`, or HttpOnly cookie token values.
 - Fronting proxies and access logs should redact the `ticket` query parameter.
 - The dashboard merges live printer snapshots and job progress without refresh, retries WebSocket connections after 1s, 2s, 5s, and 10s, and marks live status unavailable after 3 failed attempts while continuing to retry.
-- The dispatch form calls `POST /api/tenants/{tenantId}/artifact-metadata-preview` after a valid artifact is selected. Preview absence or failure does not disable dispatch. Job history and recovery rows display stored slicer metadata summaries returned by the hub.
+- The dispatch form parses `.3mf` / `.gcode.3mf` slicer metadata locally in the browser using random-access `Blob.slice()` ZIP reads after a valid artifact is selected (avoiding double file uploads). Preview absence or failure does not disable dispatch. Job history and recovery rows display stored slicer metadata summaries returned by the hub.
 
 ### Web print monitor and build-plate recovery
 

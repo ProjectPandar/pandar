@@ -919,46 +919,6 @@
         "x-pandar-no-auth": "allowed"
       }
     },
-    "/api/v1/tenants/{tenant_id}/artifact-metadata-preview": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/TenantId"
-        }
-      ],
-      "post": {
-        "responses": {
-          "200": {
-            "description": "Artifact metadata preview",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ArtifactMetadataPreviewResponse"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Hub API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "externalJwt": []
-          },
-          {
-            "tenantToken": []
-          }
-        ],
-        "x-pandar-no-auth": "allowed"
-      }
-    },
     "/api/v1/tenants/{tenant_id}/tenant-tokens/{token_id}/rotate": {
       "parameters": [
         {
@@ -3225,25 +3185,6 @@
             "items": {
               "type": "string"
             }
-          }
-        },
-        "x-typescript-group": "job"
-      },
-      "ArtifactMetadataPreviewResponse": {
-        "type": "object",
-        "required": [
-          "metadata"
-        ],
-        "properties": {
-          "metadata": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/ArtifactMetadata"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "x-typescript-group": "job"

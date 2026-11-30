@@ -15,7 +15,7 @@ The default plate is deterministic: `plate_*.gcode` first, then `slice_info.conf
 
 ## Surfaces
 
-- `POST /api/v1/tenants/{tenant_id}/artifact-metadata-preview` accepts multipart upload data and returns `{ "metadata": ... }` or `null` without creating a job or artifact row.
+- Web and Android clients parse `.3mf` / `.gcode.3mf` preview metadata locally before dispatch so selecting an artifact does not upload the file twice; the server still parses metadata once on `POST /jobs` to persist stored artifact metadata.
 - Job create, list, get, duplicate, reprint, and plugin print/list responses preserve stored artifact metadata.
 - The dashboard upload form previews metadata before dispatch when available.
 - Job history and recovery rows display compact slicer metadata summaries.

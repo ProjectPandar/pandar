@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import en from "../messages/en.json";
+import { build3mfFile } from "./artifact-metadata/zip.test-utils";
 import { DispatchForm } from "./dispatch-form";
 import { printerCompatibility } from "./printer-compatibility.test-utils";
 import type { Job } from "./dashboard-types";
@@ -167,15 +168,13 @@ describe("DispatchForm", () => {
   it("redirects dispatch results to jobs", async () => {
     const user = userEvent.setup();
     const onRedirect = vi.fn();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () =>
-        new Response(JSON.stringify({}), {
-          status: 200,
-          headers: { "content-type": "application/json" },
-        }),
-      ),
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({}), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
     );
+    vi.stubGlobal("fetch", fetchMock);
 
     const { container } = renderDispatchForm({
       selectedTenant: { id: "tenant-1" },
@@ -193,6 +192,7 @@ describe("DispatchForm", () => {
     await waitFor(() =>
       expect(container.querySelector('input[name="plate_id"]')).toHaveValue(1),
     );
+    expect(fetchMock).not.toHaveBeenCalled();
     const form = container.querySelector("form");
     expect(form).toBeInstanceOf(HTMLFormElement);
     fireEvent.submit(form as HTMLFormElement);
@@ -200,6 +200,7 @@ describe("DispatchForm", () => {
     await waitFor(() =>
       expect(onRedirect).toHaveBeenCalledWith("/jobs?status=job_created"),
     );
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("reprints a selected artifact while keeping printer, plate, mapping, and options editable", async () => {
@@ -318,13 +319,10 @@ describe("DispatchForm", () => {
     );
   });
 
-  it("offers parsed plate choices only after metadata is ready", async () => {
+  it("offers parsed plate choices locally without calling the server", async () => {
     const user = userEvent.setup();
-    let resolvePreview!: (response: Response) => void;
-    const previewResponse = new Promise<Response>((resolve) => {
-      resolvePreview = resolve;
-    });
-    vi.stubGlobal("fetch", vi.fn(() => previewResponse));
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
 
     const { container, getByText } = renderDispatchForm({
       selectedTenant: { id: "tenant-1" },
@@ -334,46 +332,40 @@ describe("DispatchForm", () => {
     expect(container.querySelector('[name="plate_id"]')).toBeNull();
     expect(container.querySelector('button[type="submit"]')).toBeDisabled();
 
+    const projectFile = build3mfFile("project.3mf", [
+      { name: "Metadata/plate_7.gcode", content: "G1 X1" },
+      {
+        name: "Metadata/slice_info.config",
+        deflate: true,
+        content: `
+          <config>
+            <plate>
+              <metadata key="index" value="3"/>
+              <object name="bracket"/>
+            </plate>
+            <plate>
+              <metadata key="index" value="7"/>
+              <object name="cover"/>
+            </plate>
+          </config>
+        `,
+      },
+      {
+        name: "Metadata/model_settings.config",
+        content: `
+          <config>
+            <metadata key="plater_id" value="3"/>
+            <metadata key="plater_name" value="Bracket"/>
+            <metadata key="plater_id" value="7"/>
+            <metadata key="plater_name" value="Cover"/>
+          </config>
+        `,
+      },
+    ]);
+
     await user.upload(
       container.querySelector('input[type="file"]') as HTMLInputElement,
-      new File(["3mf"], "project.3mf", { type: "model/3mf" }),
-    );
-
-    expect(container.querySelector('[name="plate_id"]')).toBeNull();
-    expect(container.querySelector('button[type="submit"]')).toBeDisabled();
-
-    resolvePreview(
-      Response.json({
-        metadata: {
-          source: "3mf",
-          display_name: "project",
-          default_plate_id: 7,
-          plate_count: 2,
-          warnings: [],
-          plates: [
-            {
-              plate_id: 3,
-              name: "Bracket",
-              estimated_time_seconds: null,
-              filament_weight_grams: null,
-              object_count: 1,
-              objects: ["bracket"],
-              filaments: [],
-              has_thumbnail: false,
-            },
-            {
-              plate_id: 7,
-              name: "Cover",
-              estimated_time_seconds: null,
-              filament_weight_grams: null,
-              object_count: 1,
-              objects: ["cover"],
-              filaments: [],
-              has_thumbnail: false,
-            },
-          ],
-        },
-      }),
+      projectFile,
     );
 
     const plateSelect = await waitFor(() => {
@@ -381,6 +373,7 @@ describe("DispatchForm", () => {
       expect(select).toBeInstanceOf(HTMLSelectElement);
       return select;
     });
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(plateSelect).toHaveValue("7");
     expect(plateSelect).toHaveTextContent("3 · Bracket");
     expect(plateSelect).toHaveTextContent("7 · Cover");
@@ -397,52 +390,26 @@ describe("DispatchForm", () => {
   it("shows Studio-style routed material pickers with colors and allows valid overrides", async () => {
     const user = userEvent.setup();
     const onRedirect = vi.fn();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        if (String(input).includes("artifact-metadata-preview")) {
-          return Response.json({
-            metadata: {
-              source: "3mf",
-              display_name: "benchy",
-              default_plate_id: 1,
-              plate_count: 1,
-              warnings: [],
-              plates: [{
-                plate_id: 1,
-                name: "Plate 1",
-                estimated_time_seconds: null,
-                filament_weight_grams: null,
-                object_count: 1,
-                objects: ["benchy"],
-                filaments: [
-                  {
-                    filament_id: "1",
-                    tray_info_idx: "GFA00",
-                    nozzle_id: 1,
-                    filament_type: "PLA",
-                    color: "#000000",
-                    used_grams: 10,
-                    used_meters: 3,
-                  },
-                  {
-                    filament_id: "2",
-                    tray_info_idx: "GFA01",
-                    nozzle_id: 0,
-                    filament_type: "PLA",
-                    color: "#FF0000",
-                    used_grams: 2,
-                    used_meters: 1,
-                  },
-                ],
-                has_thumbnail: false,
-              }],
-            },
-          });
-        }
-        return Response.json({}, { status: 201 });
-      }),
-    );
+    const fetchMock = vi.fn(async () => Response.json({}, { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const benchyFile = build3mfFile("benchy.3mf", [
+      {
+        name: "Metadata/slice_info.config",
+        deflate: true,
+        content: `
+          <config>
+            <plate>
+              <metadata key="index" value="1"/>
+              <metadata key="filament_maps" value="1 2"/>
+              <object name="benchy"/>
+              <filament id="1" tray_info_idx="GFA00" type="PLA" color="#000000" used_g="10" used_m="3"/>
+              <filament id="2" tray_info_idx="GFA01" type="PLA" color="#FF0000" used_g="2" used_m="1"/>
+            </plate>
+          </config>
+        `,
+      },
+    ]);
 
     const { container, findByRole, getByRole, getByText } = renderDispatchForm({
       selectedTenant: { id: "tenant-1" },
@@ -512,10 +479,11 @@ describe("DispatchForm", () => {
 
     await user.upload(
       container.querySelector('input[type="file"]') as HTMLInputElement,
-      new File(["3mf"], "benchy.3mf", { type: "model/3mf" }),
+      benchyFile,
     );
 
     const auxiliaryMapping = await findByRole("button", { name: "Map PLA (1)" });
+    expect(fetchMock).not.toHaveBeenCalled();
     const mainMapping = getByRole("button", { name: "Map PLA (2)" });
     expect(getByText("Main nozzle")).toBeInTheDocument();
     expect(getByText("Auxiliary nozzle")).toBeInTheDocument();

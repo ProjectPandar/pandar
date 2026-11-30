@@ -145,12 +145,6 @@ fn decode<T: serde::de::DeserializeOwned>(value: serde_json::Value) -> T {
     decode_json(value)
 }
 
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ArtifactMetadataPreviewResponse {
-    metadata: Option<ArtifactPreviewMetadata>,
-}
-
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct ArtifactPreviewMetadata {

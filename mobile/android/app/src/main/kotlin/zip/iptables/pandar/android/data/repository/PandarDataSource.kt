@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.StateFlow
 import zip.iptables.pandar.android.data.remote.ws.LiveState
 import zip.iptables.pandar.android.domain.model.Agent
 import zip.iptables.pandar.android.domain.model.AgentPairingBundle
-import zip.iptables.pandar.android.domain.model.ArtifactMetadata
 import zip.iptables.pandar.android.domain.model.AuditEvent
 import zip.iptables.pandar.android.domain.model.CameraTouchAction
 import zip.iptables.pandar.android.domain.model.CameraTouchResult
@@ -43,8 +42,6 @@ interface PandarDataSource {
     suspend fun refreshPrinterMaterials(printerId: String): Command = error("not implemented")
     suspend fun deleteJob(jobId: String): Unit = error("not implemented")
     suspend fun clearJobs(): ClearJobsOutcome = error("not implemented")
-    suspend fun previewArtifactMetadata(filename: String, contentType: String, bytes: ByteArray): ArtifactMetadata? =
-        error("not implemented")
     suspend fun createJob(spec: DispatchJobSpec): Job = error("not implemented")
     suspend fun refreshAgentPrinters(agentId: String): Command = error("not implemented")
     suspend fun discoverPrinters(agentId: String, timeoutSeconds: Int = 5): Command = error("not implemented")

@@ -55,7 +55,6 @@ export type HubSchemaMap = {
   ArtifactFilament: Job.ArtifactFilament;
   ArtifactPlate: Job.ArtifactPlate;
   ArtifactMetadata: Job.ArtifactMetadata;
-  ArtifactMetadataPreviewResponse: Job.ArtifactMetadataPreviewResponse;
   JobPrint: Job.JobPrint;
   JobCommand: Job.JobCommand;
   JobArtifact: Job.JobArtifact;

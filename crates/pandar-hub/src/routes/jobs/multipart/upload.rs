@@ -48,7 +48,7 @@ pub(super) async fn persist(
         }
     };
     let artifact_metadata_json =
-        match super::super::metadata_preview::artifact_metadata_json(artifact_metadata.as_ref()) {
+        match super::super::artifact_metadata::artifact_metadata_json(artifact_metadata.as_ref()) {
             Ok(metadata) => metadata,
             Err(error) => {
                 cleanup_staged_upload(file).await;

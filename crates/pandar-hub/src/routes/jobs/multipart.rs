@@ -8,7 +8,7 @@ use crate::{
     routes::{ApiError, jobs::material},
 };
 
-use super::metadata_preview::parsed_artifact_metadata;
+use super::artifact_metadata::parsed_artifact_metadata;
 use parsing::{parse_bool, parse_calibration_mode, parse_i64, parse_optional_json_field, required};
 use staging::{acquire_staging_permit, read_text_field, stage_file_field};
 use types::PreparedPrintJob;

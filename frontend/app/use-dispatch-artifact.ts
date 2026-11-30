@@ -2,19 +2,15 @@
 
 import { useRef, useState } from "react";
 
+import { parseArtifactMetadata } from "./artifact-metadata/parse-3mf";
 import type { Job } from "./dashboard-types";
 import {
   maxArtifactBytes,
   type DispatchArtifactState,
   type MetadataPreviewState,
 } from "./dispatch-artifact-field";
-import { apiIdSegment } from "./api-path";
-import { decodeHubResponse } from "./hub-contract";
 
-export function useDispatchArtifact(
-  selectedTenant: { id: string } | null,
-  sourceJob?: Job | null,
-) {
+export function useDispatchArtifact(sourceJob?: Job | null) {
   const [plateId, setPlateId] = useState<number | null>(() =>
     sourcePlateId(sourceJob),
   );
@@ -27,50 +23,23 @@ export function useDispatchArtifact(
   const previewRequestRef = useRef(0);
 
   const previewArtifact = async (file: File) => {
-    if (!selectedTenant) {
-      setPlateId(null);
-      setMetadataPreview({ state: "idle", metadata: null });
-      return;
-    }
-
-    const formData = new FormData();
-    formData.set("filename", file.name);
-    formData.set("content_type", file.type || "application/octet-stream");
-    formData.set("file", file);
     const requestId = previewRequestRef.current + 1;
     previewRequestRef.current = requestId;
     setMetadataPreview({ state: "loading", metadata: null });
     const isStale = () => requestId !== previewRequestRef.current;
 
     try {
-      const response = await fetch(metadataPreviewPath(selectedTenant.id), {
-        method: "POST",
-        body: formData,
-      });
+      const metadata = await parseArtifactMetadata(file);
       if (isStale()) {
         return;
       }
-      if (!response.ok) {
-        setPlateId(1);
-        setMetadataPreview({ state: "error", metadata: null });
-        return;
-      }
-      const body = decodeHubResponse(
-        "ArtifactMetadataPreviewResponse",
-        await response.json(),
+      const defaultPlate = metadata?.plates.find(
+        (plate) => plate.plate_id === metadata.default_plate_id,
       );
-      if (isStale()) {
-        return;
-      }
-      const defaultPlate = body.metadata?.plates.find(
-        (plate) => plate.plate_id === body.metadata?.default_plate_id,
-      );
-      setPlateId(
-        defaultPlate?.plate_id ?? body.metadata?.plates[0]?.plate_id ?? 1,
-      );
+      setPlateId(defaultPlate?.plate_id ?? metadata?.plates[0]?.plate_id ?? 1);
       setMetadataPreview(
-        body.metadata
-          ? { state: "ready", metadata: body.metadata }
+        metadata
+          ? { state: "ready", metadata }
           : { state: "unavailable", metadata: null },
       );
     } catch {
@@ -111,10 +80,6 @@ export function useDispatchArtifact(
     selectArtifact,
     setPlateId,
   };
-}
-
-function metadataPreviewPath(tenantId: string) {
-  return `/api/tenants/${apiIdSegment(tenantId, "tenant_id")}/artifact-metadata-preview`;
 }
 
 function sourcePlateId(sourceJob?: Job | null) {

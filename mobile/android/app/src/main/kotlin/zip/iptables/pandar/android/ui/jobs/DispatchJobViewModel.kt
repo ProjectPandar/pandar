@@ -3,12 +3,16 @@ package zip.iptables.pandar.android.ui.jobs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import zip.iptables.pandar.android.data.repository.PandarDataSource
+import zip.iptables.pandar.android.domain.artifact.ArtifactMetadataParser
 import zip.iptables.pandar.android.domain.model.ArtifactMetadata
 import zip.iptables.pandar.android.domain.model.DispatchJobSpec
 import zip.iptables.pandar.android.domain.model.Printer
@@ -71,6 +75,7 @@ class DispatchJobViewModel(private val pandar: PandarDataSource) : ViewModel() {
     val state: StateFlow<DispatchJobUiState> = _state.asStateFlow()
 
     private var fileBytes: ByteArray? = null
+    private var previewJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -112,28 +117,32 @@ class DispatchJobViewModel(private val pandar: PandarDataSource) : ViewModel() {
             _state.update { it.copy(error = "文件超过 256 MB 限制，无法上传。") }
             return
         }
+        previewJob?.cancel()
         fileBytes = bytes
         _state.update {
             it.copy(
                 filename = filename,
                 contentType = contentType,
                 fileSizeBytes = bytes.size.toLong(),
+                parsingMetadata = false,
                 metadata = null,
                 selectedPlateId = 1,
                 filamentMappings = emptyMap(),
                 error = null,
             )
         }
-        if (filename.lowercase().endsWith(".3mf")) {
+        if (ArtifactMetadataParser.isCandidate(filename, contentType)) {
             previewMetadata(filename, contentType, bytes)
         }
     }
 
     private fun previewMetadata(filename: String, contentType: String, bytes: ByteArray) {
-        viewModelScope.launch {
+        previewJob = viewModelScope.launch {
             _state.update { it.copy(parsingMetadata = true) }
             try {
-                val meta = pandar.previewArtifactMetadata(filename, contentType, bytes)
+                val meta = withContext(Dispatchers.Default) {
+                    ArtifactMetadataParser.parse(filename, contentType, bytes)
+                }
                 _state.update { current ->
                     val defaultPlate = meta?.defaultPlateId ?: meta?.plates?.firstOrNull()?.plateId ?: 1
                     val slots = current.availableAmsSlots
