@@ -39,6 +39,8 @@ Remaining acceptance work:
 
 ## Recently Completed
 
+- Cleared all three previously ignored Rust security advisories (`RUSTSEC-2026-0235`, `RUSTSEC-2026-0459`, `RUSTSEC-2026-0620`) and removed `.cargo/audit.toml`: bumped `sea-orm` to `2.0.4` and `rust_decimal` to `1.43.0` (eliminating `rkyv 0.7.46`), bumped `sqlx` to `0.9.1` and `libsqlite3-sys` to `0.40.0` (bundled SQLite >= 3.54), and bumped `async-nats` to `0.53.0` with `default-features = false` (enabling only `aws-lc-rs`, `server_2_10`–`server_2_14`, and `websockets`, dropping the unused `nkeys` / `ed25519-dalek` / `curve25519-dalek 4.1.3` chain and 29 transitive crates total). Verified with `cargo audit` (0 vulnerabilities, 0 ignores), `cargo clippy --workspace --all-targets -- -D warnings`, and the full workspace `cargo nextest` suite.
+
 - Corrected the client contract for nozzle wear so Android can load printer lists containing decimal readings. Next: verify a fleet refresh on the affected phone with the updated APK.
 
 - Upgraded the Android client (`mobile/android/`, Jetpack Compose + Material 3) to match the `design/pandar-android/` Material Design 3 canvas and achieve Web console feature parity:

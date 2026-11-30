@@ -29,7 +29,7 @@ aes = "0.9.2"
 aes-gcm = "0.11.0"
 async-trait = "0.1.89"
 aws-lc-rs = "1.17.0"
-async-nats = "0.50.0"
+async-nats = { version = "0.53.0", default-features = false, features = ["aws-lc-rs", "server_2_10", "server_2_11", "server_2_12", "server_2_14", "websockets"] }
 aws-config = { version = "1.10.1", default-features = false, features = ["rt-tokio", "default-https-client"] }
 aws-credential-types = "1.2.14"
 aws-sdk-s3 = { version = "1.140.0", default-features = false, features = ["rt-tokio", "default-https-client"] }
@@ -62,8 +62,8 @@ rust-embed = "8.11.0"
 rustls = "=0.23.46"
 openssl = { version = "0.10", features = ["vendored"] }
 tokio-openssl = "0.6"
-sea-orm = { version = "2.0.0-rc.41", default-features = false, features = ["macros", "runtime-tokio-rustls", "sqlx-sqlite", "sqlx-postgres", "with-json", "with-time"] }
-sqlx = { version = "0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls", "sqlite", "postgres", "migrate", "macros"] }
+sea-orm = { version = "2.0.4", default-features = false, features = ["macros", "runtime-tokio-rustls", "sqlx-sqlite", "sqlx-postgres", "with-json", "with-time"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls", "sqlite", "postgres", "migrate", "macros"] }
 suppaftp = { version = "10.0.2", default-features = false, features = ["tokio-rustls-aws-lc-rs", "deprecated"] }
 tempfile = "3.24.0"
 thiserror = "2.0.17"
