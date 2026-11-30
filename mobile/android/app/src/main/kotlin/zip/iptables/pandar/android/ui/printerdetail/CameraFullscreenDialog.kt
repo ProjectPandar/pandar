@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -26,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,19 +47,20 @@ internal fun CameraFullscreenDialog(
     cameras: List<PrinterCamera>,
     selectedCamera: PrinterCamera?,
     cameraUrl: String?,
+    streamState: CameraStreamState,
     player: ExoPlayer?,
     okHttpClient: OkHttpClient,
     touchStatusText: String?,
     onSelectCamera: (String) -> Unit,
+    onReload: () -> Unit,
+    onRetryNow: () -> Unit,
+    onStreamConnected: () -> Unit,
+    onStreamError: (String) -> Unit,
     onTouchEvent: (CameraTouchAction, Double, Double) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val touchSupported = selectedCamera?.touchSupported == true
     var armed by remember(selectedCamera?.id) { mutableStateOf(true) }
-    var retryEpoch by remember(selectedCamera?.id) { mutableIntStateOf(0) }
-    var isBuffering by remember(selectedCamera?.id, retryEpoch) { mutableStateOf(touchSupported) }
-    var isPlaying by remember(selectedCamera?.id, retryEpoch) { mutableStateOf(false) }
-    var streamError by remember(selectedCamera?.id, retryEpoch) { mutableStateOf<String?>(null) }
     val aspect = parseAspectRatio(selectedCamera?.aspectRatio) ?: (16f / 9f)
     val defaultStatus = if (armed) {
         "${selectedCamera?.aspectRatio?.replace(':', '×') ?: "触屏"} · 点击或拖拽直接操控"
@@ -108,61 +107,77 @@ internal fun CameraFullscreenDialog(
                         darkSurface = true,
                     )
                 }
+                FilledTonalIconButton(
+                    onClick = onReload,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = Color(0x1FFFFFFF),
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "重载画面")
+                }
             }
 
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(vertical = 12.dp),
-                contentAlignment = Alignment.Center,
+                    .padding(vertical = 10.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (touchSupported && !cameraUrl.isNullOrBlank()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(aspect)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color(0xFF070A0D)),
-                    ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CameraStreamStatusPill(
+                        state = streamState,
+                        cameraName = selectedCamera?.name,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (touchSupported) Modifier.aspectRatio(aspect) else Modifier.weight(1f),
+                        )
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF070A0D)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (streamState.isActiveTransport && touchSupported && !cameraUrl.isNullOrBlank()) {
                         CameraTouchStreamSurface(
                             streamUrl = cameraUrl,
                             aspectRatio = selectedCamera?.aspectRatio,
-                            armed = armed,
-                            retryEpoch = retryEpoch,
+                            armed = armed && streamState.phase == CameraStreamPhase.Live,
+                            retryEpoch = streamState.epoch,
                             okHttpClient = okHttpClient,
                             lockHintText = "触摸已锁定 · 点击右上角恢复触控",
                             onTouch = onTouchEvent,
-                            onBufferingChanged = { isBuffering = it },
-                            onPlayingChanged = { isPlaying = it },
-                            onError = { streamError = it },
+                            onBufferingChanged = { },
+                            onPlayingChanged = { playing ->
+                                if (playing) onStreamConnected()
+                            },
+                            onError = { err ->
+                                if (err != null) onStreamError(err)
+                            },
                         )
-                        if (isBuffering && streamError == null) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                strokeWidth = 2.5.dp,
-                                modifier = Modifier.align(Alignment.Center),
-                            )
-                        }
-                        if (streamError != null) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color(0xB80E1216)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(streamError ?: "视频流中断", color = Color.White, style = MaterialTheme.typography.bodySmall)
-                                    TextButton(onClick = { retryEpoch += 1 }) {
-                                        Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                        Text(" 重连", color = Color.White)
-                                    }
-                                }
-                            }
-                        }
+                    } else if (streamState.isActiveTransport && player != null) {
+                        CameraPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
                     }
-                } else if (player != null) {
-                    CameraPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
+
+                    CameraStreamStateOverlay(
+                        state = streamState,
+                        hasUrl = !cameraUrl.isNullOrBlank(),
+                        onStart = onReload,
+                        onRetryNow = onRetryNow,
+                        onStop = onDismiss,
+                        showStopAction = false,
+                    )
                 }
             }
 
@@ -186,7 +201,14 @@ internal fun CameraFullscreenDialog(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(if (isPlaying) Color(0xFF4ADE80) else Color(0xFF94A3B8)),
+                                    .background(
+                                        when (streamState.phase) {
+                                            CameraStreamPhase.Live -> Color(0xFF4ADE80)
+                                            CameraStreamPhase.Retrying -> Color(0xFFFBBF24)
+                                            CameraStreamPhase.Failed -> Color(0xFFF87171)
+                                            else -> Color(0xFF94A3B8)
+                                        },
+                                    ),
                             )
                             Text(
                                 text = touchStatusText ?: defaultStatus,
@@ -196,7 +218,7 @@ internal fun CameraFullscreenDialog(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = { retryEpoch += 1 }) {
+                            TextButton(onClick = onReload) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFF8FD0E3), modifier = Modifier.size(15.dp))
                                 Text(" 重连", color = Color(0xFF8FD0E3), style = MaterialTheme.typography.labelSmall)
                             }

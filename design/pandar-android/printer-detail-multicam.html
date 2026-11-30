@@ -112,11 +112,31 @@
           </div>
         </div>
 
-        <!-- 顶部悬浮条 -->
+        <!-- 占位与重连浮层（点击右上角关闭画面回到待开启态） -->
+        <div class="cam-stage-overlay idle" data-cam-overlay="idle" hidden>
+          <button type="button" class="cam-play-fab" data-cam-start aria-label="点击加载实时画面"><i data-m-icon="play-arrow"></i></button>
+          <div class="cam-stage-title">点击加载实时摄像头画面</div>
+        </div>
+        <div class="cam-stage-overlay connecting" data-cam-overlay="connecting" hidden>
+          <span class="cam-white-spinner" aria-hidden="true"></span>
+          <div class="cam-stage-title">正在连接摄像头画面...</div>
+        </div>
+        <div class="cam-stage-overlay retrying" data-cam-overlay="retrying" hidden>
+          <span class="cam-retry-chip retrying"><span class="cam-mini-spin"></span>自动重试中 · 第 <span data-cam-retry-attempt>1/5</span> 次</span>
+          <div class="cam-stage-title">视频流中断，正在自动重连</div>
+          <div class="cam-stage-sub" data-cam-retry-countdown>将于 1s 后自动重连</div>
+          <div class="cam-stage-actions">
+            <button type="button" class="cam-tonal-btn" data-cam-retry-now><i data-m-icon="refresh"></i>立即重试</button>
+            <button type="button" class="cam-text-btn" data-cam-stop><i data-m-icon="videocam-off"></i>关闭画面</button>
+          </div>
+        </div>
+
+        <!-- 顶部悬浮条（新增重载按钮） -->
         <div class="camera-top-bar">
-          <span class="camera-pill"><span class="live-dot"></span><span data-cam-live-label>LIVE · gui (MJPEG)</span></span>
-          <div style="display: flex; gap: 6px">
-            <button type="button" class="camera-fab-mini" aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
+          <span class="camera-pill" data-cam-live-pill><span class="live-dot" data-cam-live-dot></span><span data-cam-live-label>LIVE · gui (MJPEG)</span></span>
+          <div style="display: flex; gap: 6px" class="cam-top-actions" data-cam-top-actions>
+            <button type="button" class="camera-fab-mini" data-cam-reload aria-label="重载画面"><i data-m-icon="refresh"></i></button>
+            <button type="button" class="camera-fab-mini" data-cam-stop aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
             <a href="camera-touch-fullscreen.html" class="camera-fab-mini" aria-label="全屏触控" data-dc-id="open-fullscreen-touch"><i data-m-icon="fullscreen"></i></a>
           </div>
         </div>

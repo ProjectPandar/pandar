@@ -5,10 +5,8 @@ import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,15 +16,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.VideocamOff
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -254,58 +248,6 @@ internal fun CameraPrintProgressOverlay(
                 color = Color(0xFF8FD0E3),
                 trackColor = Color(0x44FFFFFF),
             )
-        }
-    }
-}
-
-@Composable
-internal fun CameraPlaceholder(
-    hasUrl: Boolean,
-    streamEnabled: Boolean,
-    error: String?,
-    onStart: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF182026), Color(0xFF0F1418)),
-                ),
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (!hasUrl) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(Icons.Default.VideocamOff, contentDescription = null, tint = Color(0xFF94A3B8), modifier = Modifier.size(28.dp))
-                Text("暂无摄像头流地址", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
-            }
-        } else if (!streamEnabled && error == null) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilledTonalIconButton(
-                    onClick = onStart,
-                    modifier = Modifier.size(52.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = Color(0x33FFFFFF),
-                        contentColor = Color.White,
-                    ),
-                ) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = "播放实时画面", modifier = Modifier.size(28.dp))
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(Icons.Default.Videocam, contentDescription = null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(15.dp))
-                    Text("点击加载实时摄像头画面", style = MaterialTheme.typography.labelMedium, color = Color(0xFFCBD5E1))
-                }
-            }
         }
     }
 }

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Pandar Android · 摄像头手动触发与重试状态</title>
+<link rel="stylesheet" href="android.css">
+<link rel="stylesheet" href="tweaks.css">
+</head>
+<body>
+<div class="phone" style="min-height: 1760px" data-dc-id="screen-camera-states">
+  <header class="android-status-bar" data-dc-id="status-bar">
+    <span>17:30</span>
+    <span class="android-status-icons">
+      <i data-m-icon="wifi"></i>
+      <i data-m-icon="signal"></i>
+      <i data-m-icon="battery"></i>
+    </span>
+  </header>
+
+  <header class="m3-top-bar with-back" data-dc-id="topbar">
+    <a href="printer-detail-bambu.html" class="m3-icon-btn" aria-label="返回"><i data-m-icon="arrow-back"></i></a>
+    <div class="m3-top-bar-title-group">
+      <h1 class="m3-top-bar-title">摄像头流状态规范</h1>
+      <span class="m3-top-bar-subtitle">手动触发拉流 · 断流自动指数退避重试（Web 对齐）</span>
+    </div>
+  </header>
+
+  <main class="scaffold-scroll">
+    <!-- 状态 1：待开启（默认手动触发） -->
+    <div class="m3-subheader">
+      <h2 class="m3-subheader-title">① 待开启（默认）</h2>
+      <span class="m3-label-small muted">不自动发起网络请求</span>
+    </div>
+    <section class="camera-box" data-dc-id="android-state-idle">
+      <div class="cam-stage-overlay idle">
+        <button type="button" class="cam-play-fab" aria-label="点击加载实时画面">
+          <i data-m-icon="play-arrow"></i>
+        </button>
+        <div class="cam-stage-title">点击加载实时摄像头画面</div>
+      </div>
+      <div class="camera-top-bar">
+        <span class="camera-pill"><span class="live-dot idle"></span>摄像头 · 待开启</span>
+      </div>
+      <div class="camera-bottom-overlay">
+        <div style="display: flex; justify-content: space-between; gap: 8px">
+          <span class="mono" style="font-weight: 500">benchy.3mf</span>
+          <span>62% · 层 128/212</span>
+        </div>
+        <div class="m3-progress" style="background: rgba(255,255,255,0.24)">
+          <div class="m3-progress-bar" style="width: 62%; background: #8FD0E3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 状态 2：连接中 -->
+    <div class="m3-subheader">
+      <h2 class="m3-subheader-title">② 连接中</h2>
+      <span class="m3-label-small muted">手动点击播放或重载后</span>
+    </div>
+    <section class="camera-box" data-dc-id="android-state-connecting">
+      <div class="cam-stage-overlay connecting">
+        <span class="cam-white-spinner" aria-hidden="true"></span>
+        <div class="cam-stage-title">正在连接摄像头画面...</div>
+        <div class="cam-stage-actions">
+          <button type="button" class="cam-text-btn"><i data-m-icon="videocam-off"></i>取消</button>
+        </div>
+      </div>
+      <div class="camera-top-bar">
+        <span class="camera-pill"><span class="live-dot connecting"></span>连接中...</span>
+        <div style="display: flex; gap: 6px">
+          <button type="button" class="camera-fab-mini" aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 状态 3：实时播放中 -->
+    <div class="m3-subheader">
+      <h2 class="m3-subheader-title">③ 实时播放</h2>
+      <span class="m3-label-small muted">右上角支持重载 / 关闭 / 全屏</span>
+    </div>
+    <section class="camera-box" data-dc-id="android-state-live">
+      <svg class="feed" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="320" height="180" fill="#141920"/>
+        <rect x="70" y="20" width="180" height="130" rx="3" fill="none" stroke="#3a414b" stroke-width="2"/>
+        <rect x="74" y="58" width="172" height="6" rx="2" fill="#4b5360"/>
+        <rect x="150" y="54" width="20" height="16" rx="2" fill="#5d6673"/>
+        <path d="M140 126 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/>
+        <circle cx="160" cy="70" r="2.5" fill="#ffb347"/>
+      </svg>
+      <div class="camera-top-bar">
+        <span class="camera-pill"><span class="live-dot"></span>LIVE · case</span>
+        <div style="display: flex; gap: 6px">
+          <button type="button" class="camera-fab-mini" aria-label="重载画面"><i data-m-icon="refresh"></i></button>
+          <button type="button" class="camera-fab-mini" aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
+          <button type="button" class="camera-fab-mini" aria-label="全屏"><i data-m-icon="fullscreen"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 状态 4：网络错误 · 自动重试中 -->
+    <div class="m3-subheader">
+      <h2 class="m3-subheader-title">④ 网络异常 · 自动重试中</h2>
+      <span class="m3-label-small muted">退避 1→2→4→8→15s（最多 5 次）</span>
+    </div>
+    <section class="camera-box" data-dc-id="android-state-retrying">
+      <svg class="feed" style="opacity: 0.32" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="320" height="180" fill="#141920"/>
+        <rect x="70" y="20" width="180" height="130" rx="3" fill="none" stroke="#3a414b" stroke-width="2"/>
+        <path d="M140 126 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/>
+      </svg>
+      <div class="cam-stage-overlay retrying">
+        <span class="cam-retry-chip retrying"><span class="cam-mini-spin"></span>自动重试中 · 第 2/5 次</span>
+        <div class="cam-stage-title">视频流中断，正在自动重连</div>
+        <div class="cam-stage-sub">将于 3s 后重试 · 网络协议异常（stream reset）</div>
+        <div class="cam-stage-actions">
+          <button type="button" class="cam-tonal-btn"><i data-m-icon="refresh"></i>立即重试</button>
+          <button type="button" class="cam-text-btn"><i data-m-icon="videocam-off"></i>关闭画面</button>
+        </div>
+      </div>
+      <div class="camera-top-bar">
+        <span class="camera-pill retrying"><span class="live-dot retrying"></span>重试中 2/5</span>
+        <div style="display: flex; gap: 6px">
+          <button type="button" class="camera-fab-mini" aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
+          <button type="button" class="camera-fab-mini" aria-label="全屏"><i data-m-icon="fullscreen"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 状态 5：连接失败（重试耗尽） -->
+    <div class="m3-subheader">
+      <h2 class="m3-subheader-title">⑤ 连接失败（重试耗尽）</h2>
+      <span class="m3-label-small muted">停止自动重试，等待手动重连</span>
+    </div>
+    <section class="camera-box" data-dc-id="android-state-failed">
+      <div class="cam-stage-overlay failed">
+        <span class="cam-retry-chip failed"><i data-m-icon="wifi-off"></i>已重试 5/5 次</span>
+        <div class="cam-stage-title">无法连接摄像头视频流</div>
+        <div class="cam-stage-sub">请检查网络连接或打印机状态后重新尝试</div>
+        <div class="cam-stage-actions">
+          <button type="button" class="cam-tonal-btn"><i data-m-icon="refresh"></i>重新连接</button>
+          <button type="button" class="cam-text-btn"><i data-m-icon="videocam-off"></i>关闭画面</button>
+        </div>
+      </div>
+      <div class="camera-top-bar">
+        <span class="camera-pill failed"><span class="live-dot failed"></span>连接失败</span>
+        <div style="display: flex; gap: 6px">
+          <button type="button" class="camera-fab-mini" aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 交互演示卡片 -->
+    <div class="m3-subheader">
+      <h2 class="m3-subheader-title">交互体验沙盒</h2>
+      <span class="m3-label-small muted">点按下方按钮体验倒计时重试</span>
+    </div>
+    <section style="display: flex; flex-direction: column; gap: 8px" data-cam-widget data-initial-stream-state="idle" data-cam-name="case" data-dc-id="android-state-sandbox">
+      <div class="camera-box">
+        <svg class="feed" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="320" height="180" fill="#141920"/>
+          <rect x="70" y="20" width="180" height="130" rx="3" fill="none" stroke="#3a414b" stroke-width="2"/>
+          <path d="M140 126 v-22 l12 -10 h16 l12 10 v22 z" fill="#e0a24a"/>
+          <circle cx="160" cy="70" r="2.5" fill="#ffb347"/>
+        </svg>
+        <div class="cam-stage-overlay idle" data-cam-overlay="idle">
+          <button type="button" class="cam-play-fab" data-cam-start aria-label="点击加载实时画面">
+            <i data-m-icon="play-arrow"></i>
+          </button>
+          <div class="cam-stage-title">点击加载实时摄像头画面</div>
+        </div>
+        <div class="cam-stage-overlay connecting" data-cam-overlay="connecting" hidden>
+          <span class="cam-white-spinner" aria-hidden="true"></span>
+          <div class="cam-stage-title">正在连接摄像头画面...</div>
+        </div>
+        <div class="cam-stage-overlay retrying" data-cam-overlay="retrying" hidden>
+          <span class="cam-retry-chip retrying"><span class="cam-mini-spin"></span>自动重试中 · 第 <span data-cam-retry-attempt>1/5</span> 次</span>
+          <div class="cam-stage-title">视频流中断，正在自动重连</div>
+          <div class="cam-stage-sub" data-cam-retry-countdown>将于 1s 后自动重连 · 网络流中断</div>
+          <div class="cam-stage-actions">
+            <button type="button" class="cam-tonal-btn" data-cam-retry-now><i data-m-icon="refresh"></i>立即重试</button>
+            <button type="button" class="cam-text-btn" data-cam-stop><i data-m-icon="videocam-off"></i>关闭画面</button>
+          </div>
+        </div>
+        <div class="cam-stage-overlay failed" data-cam-overlay="failed" hidden>
+          <span class="cam-retry-chip failed"><i data-m-icon="wifi-off"></i>已重试 <span data-cam-retry-attempt>5/5</span> 次</span>
+          <div class="cam-stage-title">无法连接摄像头视频流</div>
+          <div class="cam-stage-actions">
+            <button type="button" class="cam-tonal-btn" data-cam-retry-now><i data-m-icon="refresh"></i>重新连接</button>
+            <button type="button" class="cam-text-btn" data-cam-stop><i data-m-icon="videocam-off"></i>关闭画面</button>
+          </div>
+        </div>
+        <div class="camera-top-bar">
+          <span class="camera-pill" data-cam-live-pill><span class="live-dot idle" data-cam-live-dot></span><span data-cam-live-label>case · 待开启</span></span>
+          <div style="display: flex; gap: 6px" class="cam-top-actions" data-cam-top-actions hidden>
+            <button type="button" class="camera-fab-mini" data-cam-reload aria-label="重载画面"><i data-m-icon="refresh"></i></button>
+            <button type="button" class="camera-fab-mini" data-cam-stop aria-label="关闭画面"><i data-m-icon="videocam-off"></i></button>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <button type="button" class="m3-btn m3-btn-tonal xs" data-cam-start><i data-m-icon="play-arrow"></i>开启画面</button>
+        <button type="button" class="m3-btn m3-btn-outlined xs" data-cam-sim-error><i data-m-icon="wifi-off"></i>模拟断流重试</button>
+        <button type="button" class="m3-btn m3-btn-outlined xs" data-cam-sim-exhaust><i data-m-icon="warning"></i>重试耗尽</button>
+        <button type="button" class="m3-btn m3-btn-text xs" data-cam-stop>关闭</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="android-gesture-bar" data-dc-id="gesture-bar">
+    <span class="android-gesture-pill"></span>
+  </div>
+</div>
+<script src="icons.js"></script>
+<script src="camera-proto.js"></script>
+</body>
+</html>

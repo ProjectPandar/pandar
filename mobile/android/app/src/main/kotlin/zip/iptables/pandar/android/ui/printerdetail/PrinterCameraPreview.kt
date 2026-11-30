@@ -1,7 +1,6 @@
 package zip.iptables.pandar.android.ui.printerdetail
 
 import androidx.annotation.OptIn
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,24 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VideocamOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,8 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -47,6 +39,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import kotlinx.coroutines.delay
 import okhttp3.OkHttpClient
 import zip.iptables.pandar.android.domain.model.CameraTouchAction
 import zip.iptables.pandar.android.domain.model.Printer
@@ -67,16 +60,23 @@ fun PrinterCameraPreview(
 ) {
     val context = LocalContext.current
     val touchSupported = selectedCamera?.touchSupported == true
-    var streamEnabled by remember(printer.id) { mutableStateOf(false) }
-    var retryEpoch by remember(printer.id, selectedCamera?.id) { mutableIntStateOf(0) }
-    var isBuffering by remember(printer.id, selectedCamera?.id) { mutableStateOf(false) }
-    var isPlaying by remember(printer.id, selectedCamera?.id) { mutableStateOf(false) }
-    var streamError by remember(printer.id, selectedCamera?.id) { mutableStateOf<String?>(null) }
+    var streamState by remember(printer.id) { mutableStateOf(CameraStreamState()) }
     var inlineTouchArmed by remember(printer.id, selectedCamera?.id) { mutableStateOf(false) }
-    var fullscreen by remember { mutableStateOf(false) }
+    var fullscreen by remember(printer.id) { mutableStateOf(false) }
 
-    val player = remember(cameraUrl, streamEnabled, retryEpoch, touchSupported) {
-        if (!streamEnabled || touchSupported || cameraUrl.isNullOrBlank()) {
+    LaunchedEffect(streamState.phase, streamState.reconnecting, streamState.secondsRemaining) {
+        if (
+            streamState.phase == CameraStreamPhase.Retrying &&
+            !streamState.reconnecting &&
+            streamState.secondsRemaining > 0
+        ) {
+            delay(1000L)
+            streamState = streamState.onRetryTick()
+        }
+    }
+
+    val player = remember(cameraUrl, streamState.isActiveTransport, streamState.epoch, touchSupported) {
+        if (!streamState.isActiveTransport || touchSupported || cameraUrl.isNullOrBlank()) {
             null
         } else {
             val dataSourceFactory = OkHttpDataSource.Factory(okHttpClient)
@@ -94,30 +94,20 @@ fun PrinterCameraPreview(
 
     DisposableEffect(player) {
         if (player == null) {
-            if (!touchSupported) {
-                isBuffering = false
-                isPlaying = false
-            }
             onDispose { }
         } else {
-            isBuffering = true
-            streamError = null
             val listener = object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
-                    isBuffering = playbackState == Player.STATE_BUFFERING
-                    if (playbackState == Player.STATE_READY) {
-                        streamError = null
+                    when (playbackState) {
+                        Player.STATE_READY -> streamState = streamState.onConnected()
+                        Player.STATE_ENDED -> streamState = streamState.onStreamError("视频流已断开")
                     }
                 }
 
-                override fun onIsPlayingChanged(playing: Boolean) {
-                    isPlaying = playing
-                }
-
                 override fun onPlayerError(error: PlaybackException) {
-                    isBuffering = false
-                    isPlaying = false
-                    streamError = error.localizedMessage ?: "无法连接摄像头视频流"
+                    streamState = streamState.onStreamError(
+                        error.localizedMessage ?: "无法连接摄像头视频流",
+                    )
                 }
             }
             player.addListener(listener)
@@ -151,7 +141,7 @@ fun PrinterCameraPreview(
                     cameras = cameras,
                     selectedCameraId = selectedCamera?.id,
                     onSelect = { id ->
-                        streamError = null
+                        streamState = streamState.onCameraSwitched()
                         onSelectCamera(id)
                     },
                     modifier = Modifier.weight(1f),
@@ -177,74 +167,38 @@ fun PrinterCameraPreview(
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f),
             ) {
-                if (streamEnabled && touchSupported && !cameraUrl.isNullOrBlank() && !fullscreen) {
+                if (streamState.isActiveTransport && touchSupported && !cameraUrl.isNullOrBlank() && !fullscreen) {
                     CameraTouchStreamSurface(
                         streamUrl = cameraUrl,
                         aspectRatio = selectedCamera?.aspectRatio,
-                        armed = inlineTouchArmed,
-                        retryEpoch = retryEpoch,
+                        armed = inlineTouchArmed && streamState.phase == CameraStreamPhase.Live,
+                        retryEpoch = streamState.epoch,
                         okHttpClient = okHttpClient,
                         lockHintText = "触摸已锁定 · 开启触摸或点右上角全屏操作",
                         onTouch = onTouchEvent,
-                        onBufferingChanged = { isBuffering = it },
-                        onPlayingChanged = { isPlaying = it },
-                        onError = { streamError = it },
-                    )
-                } else if (player != null && !fullscreen) {
-                    CameraPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
-                } else {
-                    CameraPlaceholder(
-                        hasUrl = !cameraUrl.isNullOrBlank(),
-                        streamEnabled = streamEnabled,
-                        error = streamError,
-                        onStart = {
-                            streamError = null
-                            streamEnabled = true
-                            retryEpoch += 1
+                        onBufferingChanged = { },
+                        onPlayingChanged = { playing ->
+                            if (playing) streamState = streamState.onConnected()
+                        },
+                        onError = { err ->
+                            if (err != null) streamState = streamState.onStreamError(err)
                         },
                     )
+                } else if (streamState.isActiveTransport && player != null && !fullscreen) {
+                    CameraPlayerSurface(player = player, modifier = Modifier.fillMaxSize())
                 }
 
-                if (isBuffering && streamError == null && streamEnabled && !fullscreen) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp)
-                    }
-                }
-
-                if (streamError != null && streamEnabled && !fullscreen) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0xB80E1216)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(20.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.VideocamOff,
-                                contentDescription = null,
-                                tint = Color(0xFFF2B8B5),
-                                modifier = Modifier.size(28.dp),
-                            )
-                            Text(
-                                text = streamError ?: "视频流中断",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            TextButton(onClick = {
-                                streamError = null
-                                retryEpoch += 1
-                            }) {
-                                Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                                Text(" 重试", color = Color.White)
-                            }
-                        }
-                    }
+                if (!fullscreen) {
+                    CameraStreamStateOverlay(
+                        state = streamState,
+                        hasUrl = !cameraUrl.isNullOrBlank(),
+                        onStart = { streamState = streamState.start() },
+                        onRetryNow = { streamState = streamState.retryNow() },
+                        onStop = {
+                            fullscreen = false
+                            streamState = streamState.stop()
+                        },
+                    )
                 }
 
                 Row(
@@ -255,44 +209,27 @@ fun PrinterCameraPreview(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = Color(0x99101418),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isPlaying) Color(0xFF4ADE80) else Color(0xFF94A3B8)),
-                            )
-                            val camLabel = selectedCamera?.name?.takeIf { it.isNotBlank() }
-                            Text(
-                                text = when {
-                                    isPlaying && camLabel != null -> "LIVE · $camLabel"
-                                    isPlaying -> "LIVE"
-                                    streamEnabled -> "连接中"
-                                    camLabel != null -> camLabel
-                                    else -> "摄像头"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
+                    CameraStreamStatusPill(
+                        state = streamState,
+                        cameraName = selectedCamera?.name,
+                    )
 
-                    if (streamEnabled && (player != null || touchSupported)) {
+                    if (streamState.phase != CameraStreamPhase.Idle) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilledTonalIconButton(
+                                onClick = { streamState = streamState.reload() },
+                                modifier = Modifier.size(34.dp),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = Color(0x88101418),
+                                    contentColor = Color.White,
+                                ),
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = "重载画面", modifier = Modifier.size(18.dp))
+                            }
+                            FilledTonalIconButton(
                                 onClick = {
-                                    streamEnabled = false
-                                    isPlaying = false
-                                    isBuffering = false
+                                    fullscreen = false
+                                    streamState = streamState.stop()
                                 },
                                 modifier = Modifier.size(34.dp),
                                 colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -330,18 +267,23 @@ fun PrinterCameraPreview(
         }
     }
 
-    if (fullscreen && streamEnabled) {
+    if (fullscreen && streamState.phase != CameraStreamPhase.Idle) {
         CameraFullscreenDialog(
             cameras = cameras,
             selectedCamera = selectedCamera,
             cameraUrl = cameraUrl,
+            streamState = streamState,
             player = player,
             okHttpClient = okHttpClient,
             touchStatusText = touchStatusText,
             onSelectCamera = { id ->
-                streamError = null
+                streamState = streamState.onCameraSwitched()
                 onSelectCamera(id)
             },
+            onReload = { streamState = streamState.reload() },
+            onRetryNow = { streamState = streamState.retryNow() },
+            onStreamConnected = { streamState = streamState.onConnected() },
+            onStreamError = { err -> streamState = streamState.onStreamError(err) },
             onTouchEvent = onTouchEvent,
             onDismiss = { fullscreen = false },
         )
