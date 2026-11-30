@@ -2,6 +2,7 @@ use super::*;
 use crate::{grpc::printer_materials::handle_materials_snapshot, printer_events::PrinterEvent};
 use pandar_protocol::agent::v1::PrinterMaterialsSnapshot;
 
+mod filament_switch;
 mod support;
 
 use support::*;

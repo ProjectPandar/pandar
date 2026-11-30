@@ -123,7 +123,9 @@ async fn default_printer_event_stream_never_receives_studio_frames() {
         .publish_printer_event(
             fixture.tenant.id,
             crate::printer_events::PrinterEvent::PrinterSnapshot {
-                printer: Box::new(crate::printer_events::printer_event_printer(printer, None)),
+                printer: Box::new(crate::printer_events::printer_event_printer(
+                    printer, None, None,
+                )),
             },
         )
         .await;

@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use pandar_core::device_sync::BambuFilamentSwitch;
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
 
@@ -11,6 +12,7 @@ pub struct PrinterEventMaterials {
     pub external_spools: PrinterEventMaterialJson,
     pub active_tray: Option<PrinterEventMaterialJson>,
     pub filament_switch_installed: Option<bool>,
+    pub filament_switch: Option<BambuFilamentSwitch>,
     pub cfg: Option<String>,
     pub aux: Option<String>,
     pub stat: Option<String>,
@@ -47,6 +49,7 @@ impl From<MaterialSnapshot> for PrinterEventMaterials {
             external_spools,
             active_tray: snapshot.active_tray.map(scrub_material_json),
             filament_switch_installed: snapshot.filament_switch_installed,
+            filament_switch: snapshot.filament_switch,
             observed_at: snapshot.observed_at,
             cfg: snapshot.cfg,
             aux: snapshot.aux,

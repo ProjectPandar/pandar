@@ -286,6 +286,7 @@ async fn feature_advertisement_printer_with_model(
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: false,
                 telemetry_authoritative: true,
             },

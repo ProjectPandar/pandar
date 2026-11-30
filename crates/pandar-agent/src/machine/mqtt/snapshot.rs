@@ -72,6 +72,7 @@ pub(super) fn project_snapshot(
             })
         }),
         telemetry_authoritative: false,
+        bambu_device_sync: None,
         printer_family: pandar_core::PrinterFamily::BambuLab,
     }
 }
@@ -103,7 +104,7 @@ fn chamber_light_on_from_report(print: Option<&SnapshotPrint>) -> Option<bool> {
 }
 
 fn active_nozzle_from_report(print: Option<&SnapshotPrint>) -> Option<String> {
-    let state = print?.device.extruder.state?;
+    let state = u64::try_from(print?.device.extruder.state?).ok()?;
     let total = state & 0xf;
     if total <= 1 {
         return None;
@@ -170,16 +171,21 @@ fn nozzle_temperatures_from_v2_report(
         .device
         .extruder
         .state
+        .and_then(|value| u64::try_from(value).ok())
         .map(|value| value & 0xf)
         .unwrap_or(info.len() as u64);
     let mut nozzles = Vec::new();
 
     for (index, item) in info.iter().enumerate() {
         let (current_celsius, target_celsius) = packed_temperature_pair(item.temp.as_ref());
-        if current_celsius.is_none() && target_celsius.is_none() && item.snow.is_none() {
+        let snow = item.snow.and_then(|value| u32::try_from(value).ok());
+        if current_celsius.is_none() && target_celsius.is_none() && snow.is_none() {
             continue;
         }
-        let id = item.id.unwrap_or(index as u64);
+        let id = item
+            .id
+            .and_then(|value| u64::try_from(value).ok())
+            .unwrap_or(index as u64);
         nozzles.push((
             nozzle_sort_key(total, id),
             MachineNozzleTemperature {
@@ -188,10 +194,12 @@ fn nozzle_temperatures_from_v2_report(
                 target_celsius,
                 diameter_mm: nozzle_diameter_for_id(print, id),
                 nozzle_type: nozzle_type_for_id(print, id),
-                snow: item.snow,
-                hnow: item.hnow.filter(|value| {
-                    i32::try_from(*value).is_ok_and(pandar_core::valid_physical_nozzle_id)
-                }),
+                snow,
+                hnow: item
+                    .hnow
+                    .and_then(|value| i32::try_from(value).ok())
+                    .filter(|value| pandar_core::valid_physical_nozzle_id(*value))
+                    .and_then(|value| u32::try_from(value).ok()),
             },
         ));
     }

@@ -5,6 +5,7 @@ use serde_json::Value;
 use super::{BambuMqttTransport, MachineReportDiagnosticPayload, PublishedMqttCommand};
 use crate::machine::types::decode_json_payload_result;
 
+mod device_sync;
 mod firmware;
 mod interpretation;
 pub(in crate::machine) mod materials;
@@ -29,6 +30,7 @@ pub(crate) struct MachineReport {
     raw: Value,
     print: DecodedSection<PrintReportEnvelope>,
     snapshot: DecodedSection<SnapshotReport>,
+    device_sync: DecodedSection<device_sync::DeviceSyncReport>,
     materials: DecodedSection<MaterialsReport>,
 }
 
@@ -55,6 +57,7 @@ impl MachineReport {
         Self {
             print: DecodedSection::decode(&value),
             snapshot: DecodedSection::decode(&value),
+            device_sync: DecodedSection::decode(&value),
             materials: DecodedSection::decode(&value),
             raw: value,
         }

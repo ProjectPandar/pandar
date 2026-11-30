@@ -106,6 +106,7 @@ fn reassigned_snapshot(serial_number: String) -> PrinterSnapshotUpsert {
         cooling_system: None,
         cameras: Vec::new(),
         nozzle_system: None,
+        bambu_device_sync: None,
         connection_authoritative: false,
         telemetry_authoritative: true,
     }

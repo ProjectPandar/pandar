@@ -32,6 +32,7 @@ pub struct Model {
     pub bambu_fun2_session_id: Option<String>,
     pub bambu_nozzle_system_json: Option<String>,
     pub bambu_nozzle_system_session_id: Option<String>,
+    pub bambu_device_sync_json: Option<String>,
     pub mqtt_presence_session_id: Option<String>,
     pub state_revision: i64,
     pub print_task_generation: i64,

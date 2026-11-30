@@ -146,6 +146,41 @@ async fn postgres_material_patch_outcomes_match_sqlite_when_configured() {
         .await
         .unwrap();
     assert!(matches!(older, MaterialPatchOutcome::Older));
+
+    for (second, fields) in [
+        (1, serde_json::json!({"in": [-1, 2], "out": [14, 15]})),
+        (2, serde_json::json!({"out": [0, 1]})),
+    ] {
+        let outcome = materials
+            .upsert_from_patch_outcome(MaterialPatchInput {
+                tenant_id: tenant.id,
+                agent_id: agent.id,
+                printer_id: printer_id.clone(),
+                serial_number: format!("serial-{printer_id}"),
+                printer_materials_json: serde_json::json!({
+                    "type": "printer_material_patch",
+                    "observed_at": format!("2026-07-02T00:00:0{second}Z"),
+                    "filament_switch": fields,
+                })
+                .to_string(),
+            })
+            .await
+            .unwrap();
+        let MaterialPatchOutcome::Changed(snapshot) = outcome else {
+            panic!("expected changed switch state")
+        };
+        let switch = snapshot.filament_switch.unwrap();
+        assert_eq!(switch.input, Some(vec![-1, 2]));
+        assert_eq!(
+            switch.out,
+            Some(if second == 1 {
+                vec![14, 15]
+            } else {
+                vec![0, 1]
+            })
+        );
+        assert_eq!(snapshot.filament_switch_installed, None);
+    }
 }
 
 fn valid_material_input(

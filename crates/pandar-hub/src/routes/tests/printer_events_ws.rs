@@ -318,6 +318,7 @@ fn snapshot_event(tenant_id: TenantId, agent_id: AgentId) -> AgentEvent {
             connection_authoritative: false,
             telemetry_authoritative: false,
             nozzle_system: None,
+            bambu_device_sync: None,
         })),
     }
 }

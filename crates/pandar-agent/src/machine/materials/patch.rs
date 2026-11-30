@@ -1,4 +1,4 @@
-use pandar_core::AmsUnitKind;
+use pandar_core::{AmsUnitKind, device_sync::BambuFilamentSwitch};
 use serde::{Serialize, Serializer};
 use serde_json::Number;
 
@@ -15,6 +15,8 @@ pub(crate) struct MaterialPatchDocument<'a> {
     pub(crate) stat: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) filament_switch_installed: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) filament_switch: Option<BambuFilamentSwitch>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) ams_units: Vec<AmsUnitPatch>,
     #[serde(skip_serializing_if = "Option::is_none")]

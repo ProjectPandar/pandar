@@ -63,6 +63,7 @@ async fn plugin_print_error_rejects_same_serial_reassignment_between_owner_read_
                 cooling_system: None,
                 cameras: Vec::new(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: false,
                 telemetry_authoritative: true,
             },

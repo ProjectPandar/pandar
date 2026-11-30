@@ -1,7 +1,12 @@
 use pandar_core::{AgentId, BambuDeviceFeatures, TenantId};
 use tonic::Status;
 
-use crate::{AppState, grpc::commands::repository_status, sessions::SessionToken};
+use crate::{
+    AppState,
+    grpc::commands::repository_status,
+    printer_events::{PrinterEvent, project_live_printer},
+    sessions::SessionToken,
+};
 use pandar_protocol::agent::v1::PrinterDeviceFeaturesSnapshot;
 
 pub(super) async fn handle_device_features_snapshot(
@@ -39,9 +44,43 @@ pub(super) async fn handle_device_features_snapshot(
         )
         .await
         .map_err(repository_status)?;
+    drop(_lease);
     if outcome == crate::repositories::DeviceFeatureUpdateOutcome::Updated {
+        let Some(printer) = state
+            .printers()
+            .get_by_serial_for_tenant(tenant_id, &serial)
+            .await
+            .map_err(repository_status)?
+        else {
+            return Ok(());
+        };
+        let printer_id = printer.id;
+        let Some(printer) = state
+            .printers()
+            .get_with_live_status_for_tenant(tenant_id, &printer_id)
+            .await
+            .map_err(repository_status)?
+        else {
+            return Ok(());
+        };
+        let serial_number = printer.printer.serial_number.clone();
+        let materials = state
+            .materials()
+            .latest_for_printer(tenant_id, &printer_id)
+            .await
+            .map_err(repository_status)?;
         state
-            .publish_printer_projection_change_for_serial(tenant_id, &serial)
+            .publish_printer_event(
+                tenant_id,
+                PrinterEvent::PrinterSnapshot {
+                    printer: Box::new(
+                        project_live_printer(state.sessions(), printer, materials).await,
+                    ),
+                },
+            )
+            .await;
+        state
+            .publish_printer_projection_change(tenant_id, &printer_id, &serial_number)
             .await;
     }
 

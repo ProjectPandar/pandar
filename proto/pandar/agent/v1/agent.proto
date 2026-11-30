@@ -74,6 +74,38 @@ message PrinterSnapshot {
   PrinterCoolingSystem cooling_system = 18;
   PrinterFamily printer_family = 19;
   repeated PrinterCamera cameras = 20;
+  BambuDeviceSync bambu_device_sync = 21;
+}
+
+message BambuDeviceSync {
+  optional string printer_type = 1;
+  optional sint64 home_flag = 2;
+  oneof nozzle_diameter {
+    string text = 3;
+    // Decimal representation of a JSON number, without coercing the MQTT type.
+    string number = 4;
+  }
+  optional string nozzle_type = 5;
+  optional sint64 flag3 = 6;
+  BambuExtruder extruder = 7;
+}
+
+message BambuExtruder {
+  optional sint64 state = 1;
+  // A missing list is a partial update; an empty present list clears it.
+  BambuExtruderEntries info = 2;
+}
+
+message BambuExtruderEntries {
+  repeated BambuExtruderInfo entries = 1;
+}
+
+message BambuExtruderInfo {
+  optional sint64 id = 1;
+  optional sint64 hnow = 2;
+  optional sint64 snow = 3;
+  optional sint64 stat = 4;
+  optional sint64 info = 5;
 }
 
 message PrinterCamera {

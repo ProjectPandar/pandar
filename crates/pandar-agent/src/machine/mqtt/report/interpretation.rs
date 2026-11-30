@@ -10,7 +10,7 @@ use crate::machine::{
 
 use super::{DecodedSection, MachineReport, value_payload};
 use crate::machine::mqtt::snapshot::{
-    NozzleSystemPatch, project_nozzle_system_patch, project_snapshot,
+    NozzleSystemPatch, project_nozzle_system_patch, project_snapshot, snapshot_from_endpoint,
 };
 
 #[derive(Debug)]
@@ -76,6 +76,7 @@ pub(crate) enum MachineReportSection {
     Print,
     Snapshot,
     Materials,
+    DeviceSync,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -127,6 +128,7 @@ impl MachineReport {
             raw: _,
             print,
             snapshot,
+            device_sync,
             materials,
         } = self;
         let mut diagnostics = Vec::new();
@@ -208,6 +210,21 @@ impl MachineReport {
                 )
             }
         };
+
+        match device_sync {
+            DecodedSection::Decoded(report) => {
+                if let Some(raw_sync) = report.into_observation() {
+                    snapshot
+                        .get_or_insert_with(|| snapshot_from_endpoint(endpoint))
+                        .bambu_device_sync = Some(raw_sync);
+                }
+            }
+            DecodedSection::Invalid(source) => diagnostics.push(section_diagnostic(
+                MachineReportSection::DeviceSync,
+                MachineReportSectionIssue::Decode,
+                source,
+            )),
+        }
 
         let materials = match materials {
             DecodedSection::Decoded(report) => {
@@ -310,6 +327,7 @@ fn snapshot_content(snapshot: &MachineSnapshot, authority: SnapshotAuthority) ->
         || snapshot.cooling_system.is_some()
         || snapshot.device_features2.is_some()
         || snapshot.nozzle_system.is_some()
+        || snapshot.bambu_device_sync.is_some()
     {
         SnapshotContent::Telemetry
     } else if snapshot.device_features.is_some() {

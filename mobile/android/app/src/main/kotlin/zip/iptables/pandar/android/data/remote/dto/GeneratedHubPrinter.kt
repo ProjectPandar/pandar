@@ -4,6 +4,7 @@ package zip.iptables.pandar.android.data.remote.dto
 import kotlinx.serialization.Required
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 enum class CapabilityDto(val wireValue: String) {
@@ -69,7 +70,9 @@ data class PrinterNozzleTempDto(
     @SerialName("diameter_mm")
     val diameterMm: String? = null,
     @SerialName("nozzle_type")
-    val nozzleType: String? = null
+    val nozzleType: String? = null,
+    val hnow: Long? = null,
+    val snow: Long? = null
 )
 
 @Serializable
@@ -233,7 +236,16 @@ data class PrinterPrintDto(
     val printError: Int?,
     @SerialName("printer_job_id")
     @Required
-    val printerJobId: String?
+    val printerJobId: String?,
+    @SerialName("printer_type")
+    val printerType: String? = null,
+    @SerialName("home_flag")
+    val homeFlag: Long? = null,
+    @SerialName("nozzle_diameter")
+    val nozzleDiameter: JsonElement? = null,
+    @SerialName("nozzle_type")
+    val nozzleType: String? = null,
+    val flag3: Long? = null
 )
 
 @Serializable
@@ -283,6 +295,9 @@ data class PrinterDto(
     val cameras: List<PrinterCameraDto>? = null,
     @Required
     val materials: PrinterMaterialsDto?,
+    @SerialName("bambu_fun")
+    val bambuFun: String? = null,
+    val extruder: BambuExtruderDto? = null,
     @SerialName("nozzle_system")
     val nozzleSystem: NozzleSystemDto? = null,
     @SerialName("state_revision")

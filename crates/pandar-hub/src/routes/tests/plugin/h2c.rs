@@ -71,6 +71,7 @@ async fn h2c_auto_mapping_returns_correlated_failure_from_failed_command() {
                 chamber_light_on: None,
                 cooling_system: None,
                 cameras: Vec::new(),
+                bambu_device_sync: None,
                 nozzle_system: Some(
                     serde_json::from_value(serde_json::json!({
                         "nozzle": {

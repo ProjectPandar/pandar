@@ -184,7 +184,7 @@ pub(in crate::machine::mqtt) struct CtcInfo {
 #[derive(Debug, Default, Deserialize)]
 pub(in crate::machine::mqtt) struct ExtruderDevice {
     #[serde(default)]
-    pub(in crate::machine::mqtt) state: Option<u64>,
+    pub(in crate::machine::mqtt) state: Option<i64>,
     #[serde(default)]
     pub(in crate::machine::mqtt) info: Vec<ExtruderInfo>,
 }
@@ -192,13 +192,13 @@ pub(in crate::machine::mqtt) struct ExtruderDevice {
 #[derive(Debug, Deserialize)]
 pub(in crate::machine::mqtt) struct ExtruderInfo {
     #[serde(default)]
-    pub(in crate::machine::mqtt) id: Option<u64>,
+    pub(in crate::machine::mqtt) id: Option<i64>,
     #[serde(default)]
     pub(in crate::machine::mqtt) temp: Option<TemperatureValue>,
     #[serde(default)]
-    pub(in crate::machine::mqtt) snow: Option<u32>,
+    pub(in crate::machine::mqtt) snow: Option<i64>,
     #[serde(default)]
-    pub(in crate::machine::mqtt) hnow: Option<u32>,
+    pub(in crate::machine::mqtt) hnow: Option<i64>,
 }
 
 #[derive(Debug, Default, Deserialize)]

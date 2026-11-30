@@ -229,7 +229,7 @@ function kotlinDefinition(name, schema) {
   if (schema.type !== "object" || !schema.properties) return "";
   const required = new Set(schema.required ?? []);
   const fields = Object.entries(schema.properties).map(([wireName, fieldSchema]) => {
-    const propertyName = camelCase(wireName);
+    const propertyName = fieldSchema["x-kotlin-name"] ?? camelCase(wireName);
     let type = kotlinType(fieldSchema);
     const optional = !required.has(wireName) || fieldSchema["x-kotlin-optional"];
     const annotations = [];

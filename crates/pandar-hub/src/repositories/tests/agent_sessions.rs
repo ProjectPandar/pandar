@@ -148,6 +148,7 @@ async fn assert_postgres_agent_then_printer_lock_order(
                         cooling_system: None,
                         cameras: Vec::new(),
                         nozzle_system: None,
+                        bambu_device_sync: None,
                         connection_authoritative: false,
                         telemetry_authoritative: true,
                     },

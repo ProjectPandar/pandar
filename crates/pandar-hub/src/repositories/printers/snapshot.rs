@@ -1,6 +1,6 @@
 use pandar_core::{
     BambuDeviceFeatures, BambuNozzleSystem, PrinterCamera, PrinterCoolingSystem, PrinterFamily,
-    PrinterNozzleTemperature,
+    PrinterNozzleTemperature, device_sync::BambuDeviceSync,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,6 +23,7 @@ pub struct PrinterSnapshotUpsert {
     pub cooling_system: Option<PrinterCoolingSystem>,
     pub cameras: Vec<PrinterCamera>,
     pub nozzle_system: Option<BambuNozzleSystem>,
+    pub bambu_device_sync: Option<BambuDeviceSync>,
     pub connection_authoritative: bool,
     pub telemetry_authoritative: bool,
 }

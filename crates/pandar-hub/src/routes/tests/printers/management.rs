@@ -312,6 +312,7 @@ async fn multi_camera_list_concurrent_streams_and_touch_control() {
                 cooling_system: None,
                 cameras: cameras.clone(),
                 nozzle_system: None,
+                bambu_device_sync: None,
                 connection_authoritative: true,
                 telemetry_authoritative: true,
             },

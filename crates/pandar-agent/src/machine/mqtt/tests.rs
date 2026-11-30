@@ -10,6 +10,7 @@ use crate::machine::BambuPrinterEndpoint;
 use pandar_protocol::agent::v1::{PrintJobReport, PrintSubmissionSource, agent_event};
 
 mod device_features;
+mod device_sync;
 mod firmware_ambiguity;
 mod firmware_control;
 mod firmware_domain;

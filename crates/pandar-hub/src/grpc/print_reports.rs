@@ -6,9 +6,7 @@ use crate::{
     AppState,
     grpc::commands::repository_status,
     metrics::PrintReportMetric,
-    printer_events::{
-        PrinterEvent, PrinterEventJob, fence_printer_nozzle_system, printer_event_printer,
-    },
+    printer_events::{PrinterEvent, PrinterEventJob, project_live_printer},
     repositories::{ApplyPrintReport, MaterialPatchOutcome, PrintReportDiagnostic, PrinterHms},
     sessions::SessionToken,
 };
@@ -115,12 +113,13 @@ pub async fn handle_print_report(
             .latest_for_printer(tenant_id, &printer.printer.id)
             .await
             .map_err(repository_status)?;
-        let printer = fence_printer_nozzle_system(state.sessions(), tenant_id, printer).await;
         state
             .publish_printer_event(
                 tenant_id,
                 PrinterEvent::PrinterSnapshot {
-                    printer: Box::new(printer_event_printer(printer, materials)),
+                    printer: Box::new(
+                        project_live_printer(state.sessions(), printer, materials).await,
+                    ),
                 },
             )
             .await;

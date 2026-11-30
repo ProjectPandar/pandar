@@ -6,7 +6,8 @@ use std::{
 use pandar_core::{
     BambuNozzleSystem, CommandRecord, DiagnosticCompatibility, PrinterCamera, PrinterCoolingSystem,
     PrinterFamily, PrinterNozzleTemperature, TenantId,
-    compatibility::{compatibility_for_printer, nozzle_rack_slot_count},
+    compatibility::compatibility_for_printer,
+    device_sync::{BambuExtruder, BambuNozzleDiameter},
 };
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, broadcast, watch};
@@ -14,17 +15,17 @@ use tokio::sync::{Mutex, broadcast, watch};
 use crate::{
     metrics::{MetricsState, SubscriptionGuard},
     repositories::{MaterialSnapshot, PrinterHms, PrinterWithLiveStatus},
-    sessions::SessionRegistry,
 };
-use pandar_protocol::agent::v1::AgentCapability;
 
 mod materials;
 mod projection;
+mod session_state;
 mod sweep;
 
 pub use crate::job_projection::JobProjection as PrinterEventJob;
 pub use projection::PrinterProjectionChange;
 pub(crate) use projection::ProjectionSubscription;
+pub(crate) use session_state::{current_bambu_fun, project_live_printer};
 
 pub use materials::{PrinterEventMaterialJson, PrinterEventMaterials};
 
@@ -66,6 +67,8 @@ pub struct PrinterEventPrinter {
     pub materials: Option<PrinterEventMaterials>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nozzle_system: Option<BambuNozzleSystem>,
+    pub bambu_fun: Option<String>,
+    pub extruder: Option<BambuExtruder>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state_revision: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -90,6 +93,11 @@ pub struct PrinterEventPrint {
     pub print_error: Option<u32>,
     pub printer_job_id: Option<String>,
     pub hms: Vec<PrinterHms>,
+    pub printer_type: Option<String>,
+    pub home_flag: Option<i64>,
+    pub nozzle_diameter: Option<BambuNozzleDiameter>,
+    pub nozzle_type: Option<String>,
+    pub flag3: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -107,40 +115,16 @@ pub struct PrinterEventCommand {
     pub updated_at: String,
 }
 
-/// Drops the stored H2C nozzle system unless it was reported by the current
-/// H2C-capable Agent session, so a replaced session cannot advertise a prior
-/// session's rack state to dashboard clients.
-pub async fn fence_printer_nozzle_system(
-    sessions: &SessionRegistry,
-    tenant_id: TenantId,
-    mut printer: PrinterWithLiveStatus,
-) -> PrinterWithLiveStatus {
-    let current = nozzle_rack_slot_count(printer.printer.model.as_deref()).is_some()
-        && matches!(
-            sessions
-                .current_token_for_capability(
-                    tenant_id,
-                    printer.printer.agent_id,
-                    AgentCapability::H2cAutoNozzleMapping,
-                )
-                .await,
-            Some(token)
-                if printer.printer.bambu_nozzle_system_session_id.as_deref()
-                    == Some(token.persisted_id().as_str())
-        );
-    if !current {
-        printer.printer.bambu_nozzle_system = None;
-    }
-    printer
-}
-
-pub fn printer_event_printer(
+pub(crate) fn printer_event_printer(
     printer: PrinterWithLiveStatus,
     materials: Option<MaterialSnapshot>,
+    bambu_fun: Option<String>,
 ) -> PrinterEventPrinter {
     let state_revision = printer.state_revision;
     let live_status = printer.live_status;
     let printer = printer.printer;
+
+    let sync = printer.bambu_device_sync.unwrap_or_default();
     let compatibility = compatibility_for_printer(printer.printer_family, printer.model.as_deref());
     PrinterEventPrinter {
         id: printer.id,
@@ -165,6 +149,8 @@ pub fn printer_event_printer(
         cameras: printer.cameras,
         materials: materials.map(PrinterEventMaterials::from),
         nozzle_system: printer.bambu_nozzle_system,
+        bambu_fun,
+        extruder: sync.extruder,
         state_revision: Some(state_revision),
         print: Some(PrinterEventPrint {
             task_generation: live_status.task_generation,
@@ -183,6 +169,11 @@ pub fn printer_event_printer(
             print_error: live_status.print_error,
             printer_job_id: live_status.printer_job_id,
             hms: live_status.hms,
+            printer_type: sync.printer_type,
+            home_flag: sync.home_flag,
+            nozzle_diameter: sync.nozzle_diameter,
+            nozzle_type: sync.nozzle_type,
+            flag3: sync.flag3,
         }),
     }
 }

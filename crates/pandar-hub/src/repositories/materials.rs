@@ -1,5 +1,5 @@
 use anyhow::Context;
-use pandar_core::{AgentId, TenantId};
+use pandar_core::{AgentId, TenantId, device_sync::BambuFilamentSwitch};
 use sea_orm::{
     ActiveModelTrait, ActiveValue::Set, ColumnTrait, EntityTrait, QueryFilter, QueryOrder,
 };
@@ -42,6 +42,7 @@ pub struct MaterialSnapshot {
     pub external_spools: MaterialJsonValue,
     pub active_tray: Option<MaterialJsonValue>,
     pub filament_switch_installed: Option<bool>,
+    pub filament_switch: Option<BambuFilamentSwitch>,
     pub cfg: Option<String>,
     pub aux: Option<String>,
     pub stat: Option<String>,
@@ -251,12 +252,20 @@ where
 
     let current_snapshot = current.clone().map(snapshot_from_model).transpose()?;
     let merged = merge_snapshot(current.as_ref(), &patch)?;
+    let stored_switch = current_snapshot
+        .as_ref()
+        .and_then(|snapshot| snapshot.filament_switch.clone());
+    let filament_switch = match patch.filament_switch {
+        Some(reported) => Some(stored_switch.unwrap_or_default().merge(reported)),
+        None => stored_switch,
+    };
     if let Some(snapshot) = current_snapshot
         && snapshot.observed_at == patch.observed_at
         && snapshot.ams_units == merged.ams_units
         && snapshot.external_spools == merged.external_spools
         && snapshot.active_tray == merged.active_tray
         && snapshot.filament_switch_installed == merged.filament_switch_installed
+        && snapshot.filament_switch == filament_switch
         && snapshot.cfg == merged.cfg
         && snapshot.aux == merged.aux
         && snapshot.stat == merged.stat
@@ -293,6 +302,11 @@ where
             .context("failed to serialize external spool material state")?),
         active_tray_json: Set(active_tray_json),
         filament_switch_installed: Set(merged.filament_switch_installed),
+        filament_switch_json: Set(filament_switch
+            .as_ref()
+            .map(serde_json::to_string)
+            .transpose()
+            .context("failed to serialize filament switch state")?),
         observed_at: Set(patch.observed_at),
         studio_cfg: Set(merged.cfg),
         studio_aux: Set(merged.aux),
@@ -339,6 +353,12 @@ fn snapshot_from_model(
             cfg: model.studio_cfg,
             aux: model.studio_aux,
             stat: model.studio_stat,
+            filament_switch: model
+                .filament_switch_json
+                .as_deref()
+                .map(serde_json::from_str)
+                .transpose()
+                .context("failed to rehydrate filament switch state")?,
             updated_at: model.updated_at,
         })
     })()

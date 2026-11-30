@@ -143,6 +143,7 @@ pub(super) fn machine_snapshot(
         device_features: None,
         device_features2: None,
         nozzle_system: None,
+        bambu_device_sync: None,
         telemetry_authoritative: true,
         printer_family: pandar_core::PrinterFamily::Moonraker,
     }
@@ -173,6 +174,7 @@ pub(super) fn endpoint_snapshot(
         device_features: None,
         device_features2: None,
         nozzle_system: None,
+        bambu_device_sync: None,
         telemetry_authoritative: false,
         printer_family: pandar_core::PrinterFamily::Moonraker,
     }
@@ -314,6 +316,7 @@ pub(super) fn materials_json(
         aux: None,
         stat: None,
         filament_switch_installed: None,
+        filament_switch: None,
         ams_units: vec![AmsUnitPatch {
             unit_id: MATERIAL_UNIT_ID.to_owned(),
             unit_kind: Some(AmsUnitKind::Ams),

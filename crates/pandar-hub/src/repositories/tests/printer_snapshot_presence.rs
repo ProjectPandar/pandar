@@ -310,6 +310,7 @@ fn full_snapshot(serial_number: String, observed_at: &str) -> PrinterSnapshotUps
         cooling_system: telemetry.cooling_system,
         cameras: Vec::new(),
         nozzle_system: None,
+        bambu_device_sync: None,
         connection_authoritative: false,
         telemetry_authoritative: true,
     }
@@ -339,6 +340,7 @@ fn partial_snapshot(
         cooling_system: None,
         cameras: Vec::new(),
         nozzle_system: None,
+        bambu_device_sync: None,
         connection_authoritative: false,
         telemetry_authoritative: false,
     };

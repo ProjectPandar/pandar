@@ -8,6 +8,7 @@ pub mod command;
 pub mod compatibility;
 pub mod cooling;
 pub mod device_features;
+pub mod device_sync;
 pub mod firmware;
 pub mod h2c;
 pub mod ids;

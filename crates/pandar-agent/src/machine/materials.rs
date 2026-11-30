@@ -34,6 +34,7 @@ pub(crate) fn normalize_material_patch<'a>(
         aux,
         stat,
         filament_switch_installed,
+        filament_switch: print.filament_switch.clone(),
         ams_units: Vec::new(),
         external_spools: None,
         replace_external_spools: false,
@@ -63,6 +64,7 @@ pub(crate) fn normalize_material_patch<'a>(
         || patch.aux.is_some()
         || patch.stat.is_some()
         || patch.filament_switch_installed.is_some()
+        || patch.filament_switch.is_some()
         || !patch.ams_units.is_empty()
         || patch.external_spools.is_some()
         || patch.replace_external_spools

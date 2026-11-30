@@ -11,7 +11,7 @@ use serde::Serialize;
 
 use crate::{
     AppState,
-    printer_events::PrinterEventMaterials,
+    printer_events::{PrinterEventMaterials, current_bambu_fun},
     repositories::{PrinterHms, PrinterWithLiveStatus, RepositoryError},
     routes::ApiError,
     sessions::CurrentAgentSessionSnapshot,
@@ -206,14 +206,7 @@ fn studio_printer_record(
     let studio_local_camera = online
         && studio_local_camera_supported(printer.model.as_deref())
         && session.is_some_and(|session| session.supports(AgentCapability::StudioLocalCamera));
-    let fun = session
-        .filter(|session| session.supports(AgentCapability::RequiredDeviceFeatures))
-        .filter(|session| {
-            printer.bambu_device_features_session_id.as_deref()
-                == Some(session.persisted_id().as_str())
-        })
-        .and(printer.bambu_device_features)
-        .map_or_else(|| "0".to_owned(), |features| features.to_hex());
+    let fun = current_bambu_fun(&printer, session).unwrap_or_else(|| "0".to_owned());
     // Secondary features (`print.fun2`) follow the same current-session trust
     // fence as `fun`; the Studio projection is responsible for masking them.
     let fun2 = session
