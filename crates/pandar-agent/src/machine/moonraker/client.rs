@@ -210,11 +210,8 @@ impl MoonrakerClient {
         }
     }
 
-    async fn send<T: DeserializeOwned>(
-        &self,
-        builder: RequestBuilder,
-        what: &str,
-    ) -> anyhow::Result<T> {
+    /// Sends a request and returns the body of a successful response.
+    async fn send_raw(&self, builder: RequestBuilder, what: &str) -> anyhow::Result<Vec<u8>> {
         let response = builder
             .send()
             .await
@@ -234,6 +231,17 @@ impl MoonrakerClient {
             }
             .into());
         }
+        Ok(body.to_vec())
+    }
+
+    /// Sends a request and unwraps the `{"result": ...}` envelope Moonraker's
+    /// API endpoints respond with.
+    async fn send<T: DeserializeOwned>(
+        &self,
+        builder: RequestBuilder,
+        what: &str,
+    ) -> anyhow::Result<T> {
+        let body = self.send_raw(builder, what).await?;
         serde_json::from_slice::<Envelope<T>>(&body)
             .map(|envelope| envelope.result)
             .with_context(|| format!("decode Moonraker {what} response"))
@@ -318,12 +326,16 @@ impl MoonrakerClient {
                     .mime_str("application/octet-stream")
                     .expect("static MIME type is valid"),
             );
-        self.send(
-            self.request(Method::POST, "/server/files/upload")
-                .timeout(UPLOAD_TIMEOUT)
-                .multipart(form),
-            "file upload",
-        )
-        .await
+        // The upload handler answers 201 with the `filelist_changed` payload
+        // itself, not in the `result` envelope the API endpoints use.
+        let body = self
+            .send_raw(
+                self.request(Method::POST, "/server/files/upload")
+                    .timeout(UPLOAD_TIMEOUT)
+                    .multipart(form),
+                "file upload",
+            )
+            .await?;
+        serde_json::from_slice(&body).context("decode Moonraker file upload response")
     }
 }

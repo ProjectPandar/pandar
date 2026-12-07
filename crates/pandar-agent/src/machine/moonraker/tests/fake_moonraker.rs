@@ -317,7 +317,12 @@ async fn stream(State(state): State<Arc<FakeState>>) -> Response {
         .into_response()
 }
 
-async fn upload(State(state): State<Arc<FakeState>>, mut multipart: Multipart) -> Json<Value> {
+/// The upload handler answers 201 with the `filelist_changed` payload itself,
+/// not in the `result` envelope the API endpoints use.
+async fn upload(
+    State(state): State<Arc<FakeState>>,
+    mut multipart: Multipart,
+) -> impl IntoResponse {
     let (mut root, mut path, mut filename, mut size) =
         (String::new(), String::new(), String::new(), 0);
     while let Some(field) = multipart.next_field().await.unwrap() {
@@ -335,7 +340,10 @@ async fn upload(State(state): State<Arc<FakeState>>, mut multipart: Multipart) -
     state
         .record(format!("upload root={root} path={item} bytes={size}"))
         .await;
-    result(json!({"item": {"path": item, "root": root}, "action": "create_file"}))
+    (
+        StatusCode::CREATED,
+        Json(json!({"item": {"path": item, "root": root}, "action": "create_file"})),
+    )
 }
 
 #[derive(Deserialize)]

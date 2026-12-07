@@ -39,6 +39,8 @@ Remaining acceptance work:
 
 ## Recently Completed
 
+- Fixed Moonraker print dispatch failing with ``decode Moonraker file upload response: missing field `result` ``: Moonraker's `POST /server/files/upload` handler answers 201 with the `file_manager:filelist_changed` payload itself (`action`, an `item` with `path`/`root`/`modified`/`size`/`permissions`, and `print_started`) instead of the `{"result": ...}` envelope its API endpoints use, so the G-code reached the printer but the Agent aborted before `printer.print.start`. The Agent client (`crates/pandar-agent/src/machine/moonraker/client.rs`) now decodes the upload body directly, and the in-process Moonraker double answers like the real handler (201, unwrapped), so the Agent E2E (`target/e2e-artifacts/moonraker-agent.json`) fails without the fix and passes with it. Next: redispatch the job with the rebuilt Agent.
+
 - Hub printer snapshots and generated clients expose raw Bambu device-sync inputs: current-session capability bits (including live feature-only `print.fun` updates), live model and legacy nozzle fields, extruder observations (preserving snapshot telemetry when firmware reports signed sentinel IDs/slots), and filament switch state. Slicers interpret the fields; Pandar does not infer nozzle volume, toolhead mapping, or filament routing from them. Next: consume these observations in slicer device sync.
 
 - Optimized camera stream lifecycle, manual-start default, and network-error auto-retry across both Web (`frontend/`) and Android (`mobile/android/`), aligned with updated Paseo Design prototypes (`design/pandar-hub-frontend/camera-states.html` and `design/pandar-android/camera-stream-states.html`):
